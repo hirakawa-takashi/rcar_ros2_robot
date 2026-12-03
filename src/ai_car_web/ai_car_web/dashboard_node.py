@@ -2640,16 +2640,21 @@ class DashboardNode(Node):
 
     def architecture(self):
         params = {}
-        try:
-            with open(self.params_config, encoding='utf-8') as f:
-                config = yaml.safe_load(f) or {}
-            params = {
-                node: (section.get('ros__parameters') or {})
-                for node, section in config.items()
-                if isinstance(section, dict)
-            }
-        except (OSError, yaml.YAMLError, AttributeError):
-            pass
+        # slam_toolbox は dashboard.yaml ではなく slam_toolbox.yaml に設定がある。
+        # architecture.yaml の ref を解決できるよう、同じ config ディレクトリの両方を読む。
+        config_paths = [self.params_config]
+        slam_config = os.path.join(os.path.dirname(self.params_config), 'slam_toolbox.yaml')
+        if slam_config not in config_paths:
+            config_paths.append(slam_config)
+        for config_path in config_paths:
+            try:
+                with open(config_path, encoding='utf-8') as f:
+                    config = yaml.safe_load(f) or {}
+                for node, section in config.items():
+                    if isinstance(section, dict):
+                        params.setdefault(node, {}).update(section.get('ros__parameters') or {})
+            except (OSError, yaml.YAMLError, AttributeError):
+                pass
         params.setdefault('dashboard_node', {})['api_token'] = bool(self.api_token)
         data = load_architecture(self.architecture_config, params, self.repo_dir)
         try:

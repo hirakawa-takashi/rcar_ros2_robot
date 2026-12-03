@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [2.11.2] - 2026-12-03
+
+- ダッシュボード総点検で見つかった説明と実装のずれを修正。AUTO 進入では障害物 stop を拒否せず、AUTO 走行中の段差では drive_mode_node が STOP にせず autonomy_node が下がって回る、という実装どおりの説明に `PROJECT_STATUS.md` と `drive_mode_node.py` のコメントを合わせた（走行・安全の動作自体は変更なし）
+- 「ソフトウェア構成」の ROS ノード / Topic グラフを今の構成に更新。古い `motor_control_node` の座標をやめ、`motor_driver_node`・`encoder_odom_node`・`slam_toolbox`・Nav2（controller / planner）・LiDAR / camera watchdog を追加し、`/odom`・`/map`・`/pose`・`/tf`・`/nav_goal`・`/cmd_vel_nav`・`/plan`・`/motor_status` など Level 2 / Nav2 の Topic も出るようにした。dashboard_node・drive_mode_node・autonomy_node の publish / subscribe 表も実機に合わせた
+- Web API 一覧に実装済みだった backup / restore / jetson_backup / jetson_restore / cliff 床補正・段差の印 / stackchan mode・写真・配信 / SLAM 地図の削除・写真を追加し、GET /api/status の内容説明を今のテレメトリに合わせた
+- `/api/architecture` で slam_toolbox の resolution・max_laser_range・minimum_travel_distance・map_update_interval が空欄になっていたのを修正（dashboard.yaml だけでなく slam_toolbox.yaml も読む）
+- カメラ画像は Jetson へ 960×540 で送る説明に修正し、LiDAR /scan は約 10 Hz、カメラは 960×540 30fps の古いコメントを修正。backup カードの壊れた文言「バックアップ_versionアップ」を修正。camera_watchdog_node の解説動画はラズパイにも PC の ai-car-videos にも無いことを確認し、無い動画への参照を外した（動画を作ったら戻す）
+
 ## [2.11.1] - 2026-11-22
 
 - RPLIDAR C1 の取付柱を 48 → 15 mm に下げ、LiDAR 全体の高さを約 33 mm 低くした。48 mm の柱は前の A1M8 の「取付面より下に出るモーター（26.5 mm）」をかわす名残で、C1 は取付面より下に出る所がないため不要だった。取付面は天板から 57.4 mm（前 90.4 mm）、光の高さは 87.2 mm でカバーの上面（82.4 mm）より約 5 mm 上に保ちスキャンはさえぎられない。C1 のベースの下半分はカバーの LiDAR 開口の中に入る形になったので開口を少し広げた（角に約 1.7 mm の隙間）。`lid_lipo`・`cover` は印刷し直し。カメラの高さはカバーの穴との関係から固定（`scam_z1` をリポ形では絶対値にした）。URDF の `laser_h` を実測の発光部オフセット（取付面 +29.8 mm）で更新（0.175 → 0.159）。3D 組み立て図の `g_lidar.stl`・ギャラリー画像 5 枚も更新
