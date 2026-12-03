@@ -3251,6 +3251,7 @@ function parkWiringCards() {
 }
 function liveNode(n, live) {
   const names = live?.nodes || [];
+  if (n.id === 'nav2') return ['controller_server', 'planner_server'].every(name => names.includes(name));
   return names.includes(n.id) || ((n.id === 'rplidar' || n.id === 'camera') &&
     names.some(name => name.includes(n.id)));
 }
@@ -3274,16 +3275,21 @@ function topicDetail(t, nodes) {
 function renderNodes(a) {
   const nodes = a.nodes || [], topics = a.topics || [], live = a.live || {};
   const nodeCoords = {
-    rplidar: [100, 80], camera: [100, 150], imu_node: [100, 220],
-    system_monitor_node: [100, 290], cliff_node: [100, 345], joy_teleop_node: [100, 400], dashboard_node: [100, 520],
-    perception_node: [560, 115], autonomy_node: [560, 300],
-    drive_mode_node: [1000, 300], motor_control_node: [1000, 520],
+    rplidar: [100, 55], camera: [100, 105], imu_node: [100, 155], cliff_node: [100, 205],
+    system_monitor_node: [100, 255], encoder_odom_node: [100, 305], lidar_watchdog_node: [100, 355],
+    camera_watchdog_node: [100, 405], joy_teleop_node: [100, 455], dashboard_node: [100, 565],
+    slam_toolbox: [560, 55], perception_node: [560, 205], autonomy_node: [560, 380], nav2: [560, 510],
+    drive_mode_node: [930, 380], motor_driver_node: [1235, 470],
   };
   const topicCoords = {
-    '/scan': [330, 80], '/camera/image_raw/compressed': [330, 150], '/imu/data': [330, 220],
-    '/system_status': [330, 290], '/cliff_status': [330, 345], '/joy_cmd': [330, 400], '/cmd_vel_manual': [330, 520],
-    '/drive_mode_request': [330, 580], '/obstacle_status': [790, 115], '/cmd_vel_auto': [790, 300],
-    '/autonomy_status': [790, 360], '/drive_mode': [790, 460], '/cmd_vel': [1000, 410],
+    '/scan': [330, 55], '/camera/image_raw/compressed': [330, 105], '/imu/data': [330, 155],
+    '/cliff_status': [330, 205], '/system_status': [330, 255], '/odom': [330, 305],
+    '/map': [330, 355], '/pose': [330, 405], '/tf': [330, 455], '/joy_cmd': [330, 505],
+    '/cmd_vel_manual': [330, 555], '/drive_mode_request': [330, 605], '/jetson_detections': [330, 655],
+    '/drive_output': [330, 705],
+    '/obstacle_status': [760, 205], '/cmd_vel_auto': [760, 350], '/autonomy_status': [760, 400],
+    '/nav_goal': [760, 450], '/cmd_vel_nav': [760, 500], '/plan': [760, 550], '/drive_mode': [760, 600],
+    '/cmd_vel': [1085, 425], '/motor_status': [1085, 500],
   };
   const includedNodes = nodes.filter(n => nodeCoords[n.id]);
   const includedTopics = topics.filter(t => topicCoords[t.name]);
@@ -3304,8 +3310,8 @@ function renderNodes(a) {
       : nx + (nx >= tx ? -nodeWidth / 2 : nodeWidth / 2);
     return path(x1, publish ? ny : ty, x2, publish ? ty : ny, reverse, edgeClass(node.id, topic.name));
   };
-  let svg = `<svg class="aboutsvg" viewBox="0 0 1200 620"><defs><marker id="arch-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f91a8"/></marker></defs>`;
-  [['センサー', 100], ['知覚', 560], ['制御', 790], ['出力', 1000]].forEach(([label, x]) => {
+  let svg = `<svg class="aboutsvg" viewBox="0 0 1320 760"><defs><marker id="arch-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f91a8"/></marker></defs>`;
+  [['入力ノード', 100], ['入力 Topic', 330], ['知覚 / 計画', 560], ['制御 Topic', 760], ['制御', 930], ['出力', 1235]].forEach(([label, x]) => {
     svg += `<text x="${x}" y="18" text-anchor="middle" fill="#9fb0c7" font-size="11">${label}</text>`;
   });
   includedTopics.forEach(t => {
@@ -4334,7 +4340,7 @@ function renderBackup(j) {
     `<option value="${esc(it.name)}">${esc(it.created.slice(5, 10))} ${esc(it.created.slice(11, 16))}　v${esc(it.version)}　${(it.bytes / 1e6).toFixed(0)} MB</option>`).join('')
     || '<option value="">（バックアップがありません）</option>';
   const st = document.getElementById('bk_state');
-  st.textContent = j.sudo_ok ? 'ラズパイ バックアップ_versionアップ' : 'ラズパイ sudoers未導入';
+  st.textContent = j.sudo_ok ? 'ラズパイ バックアップ' : 'ラズパイ sudoers未導入';
   st.className = 'badge ' + (j.sudo_ok ? 'ok' : 'warn');
   const btn = document.getElementById('bk_restore');
   btn.disabled = !j.sudo_ok;

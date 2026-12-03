@@ -12,7 +12,7 @@ dashboard_node:
     odom_topic: "/odom"
     system_status_topic: "/system_status"
     camera_topic: "/camera/image_raw/compressed"
-    # ブラウザへの MJPEG 配信レート（カメラ取り込み 15fps と同じ）
+    # ブラウザへの MJPEG 配信レート（カメラ取り込み 30fps と同じ）
     camera_stream_rate: 30.0
     obstacle_topic: "/obstacle_status"
     # LiDAR の取り付け向きの補正。画面の「前方」= 前方カメラの正面。RPLIDAR C1 の 0° は後ろ向き。
@@ -483,7 +483,7 @@ camera_watchdog_node:
 camera:
   ros__parameters:
     format: "RGB888"
-    # 960x540@15fps（1280x720@30fps は camera_node の CPU が約 50% になるため縮小・間引き）。
+    # 960x540@30fps（1280x720@30fps は camera_node の CPU が約 50% になるため縮小）。
     # JPEG 品質は 95 だと帯域を食うため 80
     width: 960
     height: 540
@@ -492,7 +492,7 @@ camera:
     # センサーの読み方を 2304x1296（2x2 まとめ・全体）に決める。決めないと、960x540 には
     # 1536x864（真ん中だけ切り取り）が選ばれ、横の画角が 102° → 約 79° に狭くなる
     sensor_mode: "2304:1296"
-    # フレーム間隔の下限 / 上限（µs）。両方 66666 で 15fps 固定
+    # フレーム間隔の下限 / 上限（µs）。両方 33333 で 30fps 固定
     FrameDurationLimits: [33333, 33333]
     # 室内だと AE が露光を 33ms（1 フレーム分）まで伸ばして動体がぶれるため、
     # 露光だけ手動 8ms に固定し、明るさはアナログゲイン自動で合わせる

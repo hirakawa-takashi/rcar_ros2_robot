@@ -93,7 +93,7 @@ system:
     - {id: browser, label: ブラウザ（PC・スマホ）, sub: ダッシュボード・手動操作, state: done}
     - {id: person, label: 家の人, sub: 声で話しかける, state: done}
   links:
-    - {from: ai_car, to: jetson, short: 画像, desc: カメラの画像（JPEG 640×360）。Jetson が 1 秒に 5 回取りに行く, via: 'GET /api/camera/snapshot', state: done}
+    - {from: ai_car, to: jetson, short: 画像, desc: カメラの画像（JPEG 960×540）。Jetson が 1 秒に 5 回取りに行く, via: 'GET /api/camera/snapshot', state: done}
     - {from: jetson, to: ai_car, short: 名前・位置, desc: 見つけた物の名前・信頼度・画面の位置。AI-CAR が LiDAR の距離を付けて表示する（速度には使わない）, via: 'POST /api/jetson/detections（API トークン）', state: done}
     - {from: jetson, to: ai_car, short: 命令, desc: 声の命令（「前に 1 メートル進んで」「止まって」）を 1 秒に 5 回の速度の指令にする。AI-CAR の安全ガード（LiDAR 360°・段差・途絶）はそのまま効き、Jetson が止まってもラズパイが 1 秒で止める。走るあいだは /api/status で進んだ距離・向きを見る, via: 'POST /api/cmd_vel・/api/stop、GET /api/status（API トークン）', state: done}
     - {from: stackchan, to: jetson, short: 声, desc: マイクの声（Opus 16 kHz）。カメラの映像はダッシュボードを見ている間だけ（HTTP 8003 /camera/frame）, via: WebSocket 8000（XiaoZhi の形、jetson-stackchan.service）, state: done}
@@ -431,7 +431,7 @@ nodes:
     label: dashboard_node
     file: ai_car_web/dashboard_node.py
     role: FastAPI サーバー（別スレッド）+ rclpy ノード。ブラウザと ROS 2 の橋渡し。Web 操作とゲームパッドの指令を同じ経路で /cmd_vel_manual に変換する
-    publishes: [/cmd_vel_manual, /drive_mode_request, /jetson_detections]
+    publishes: [/cmd_vel_manual, /drive_mode_request, /nav_goal, /drive_output, /jetson_detections, /cliff_marks_clear, /cliff_marks_edit]
     subscribes: [/scan, /imu/data, /imu/mag, /imu/mag_status, /odom, /system_status, /camera/image_raw/compressed, /obstacle_status, /joy_cmd, /drive_mode, /autonomy_status, /cliff_status, /map, /pose]
     params:
       - {name: max_linear_speed, ref: dashboard_node.max_linear_speed, unit: m/s, desc: 正規化指令 1.0 のときの並進速度}
@@ -455,7 +455,7 @@ nodes:
     file: ai_car_web/drive_mode_node.py
     role: 手動 / 自動 / 停止のマルチプレクサ。/cmd_vel を publish する唯一のノード。各 watchdog と障害物・段差の最終ガードを持つ
     publishes: [/cmd_vel, /drive_mode]
-    subscribes: [/cmd_vel_manual, /cmd_vel_auto, /drive_mode_request, /obstacle_status, /joy_cmd, /cliff_status]
+    subscribes: [/cmd_vel_manual, /cmd_vel_auto, /drive_mode_request, /drive_output, /obstacle_status, /joy_cmd, /cliff_status]
     params:
       - {name: manual_timeout, ref: drive_mode_node.manual_timeout, unit: s, desc: MANUAL 中に手動指令が途絶えたら STOP}
       - {name: auto_timeout, ref: drive_mode_node.auto_timeout, unit: s, desc: AUTO 中に自動指令が途絶えたら STOP}
@@ -509,7 +509,7 @@ nodes:
     file: ai_car_web/autonomy_node.py
     role: 自律走行。行き先がないときは Level 1（/scan を前 / 左 / 右 / 後セクターに分け、前進 → 減速 → 旋回 → 後退。前の近さは車の幅の帯の中だけで見て、ドア・廊下では横にずれてまん中を通る。減速の帯で空いている側へ曲がりはじめ、動けないと下がる → 横 → 反対へ回るで抜け出す）。/nav_goal の plan は Nav2 の compute_path_to_pose で道だけ考え、go は navigate_to_pose で向かい、AUTO のあいだ /cmd_vel_nav を中継する（Level 2。着いた・行けない・やめたら止まって待つ。AUTO を抜けるとやめる）。/cmd_vel_auto に 10 Hz で常時 publish（AUTO 以外はゼロ）。前が段差なら /odom で cliff_backoff_m 下がって cliff_turn_deg 回る（行き先より先）
     publishes: [/cmd_vel_auto, /autonomy_status]
-    subscribes: [/scan, /obstacle_status, /drive_mode, /cliff_status, /odom, /nav_goal, /cmd_vel_nav, /plan]
+    subscribes: [/scan, /obstacle_status, /drive_mode, /cliff_status, /odom, /imu/data, /map, /pose, /nav_goal, /cmd_vel_nav, /plan, /cliff_marks_clear, /cliff_marks_edit]
     params:
       - {name: cliff_backoff_m, ref: autonomy_node.cliff_backoff_m, unit: m, desc: 前が段差のとき /odom でこれだけ下がる}
       - {name: cliff_turn_deg, ref: autonomy_node.cliff_turn_deg, unit: °, desc: 下がったあと、空いている側へこれだけ回ってから走行を続ける}
@@ -670,12 +670,20 @@ nodes:
     file: launch/slam.launch.py
     role: 地図と自己位置（online async SLAM）。use_slam（既定 true）で起動。odom → base_footprint は encoder_odom_node の TF（use_odom:=false なら固定の TF にしてスキャンの照合だけ）。robot_state_publisher が URDF から base_link → laser の TF を出す
     publishes: [/map, /pose, /tf]
-    subscribes: [/scan, /tf]
+    subscribes: [/scan]
     params:
       - {name: resolution, ref: slam_toolbox.resolution, unit: m, desc: 地図の 1 セルの大きさ}
       - {name: max_laser_range, ref: slam_toolbox.max_laser_range, unit: m, desc: 地図に使うスキャンの距離}
       - {name: minimum_travel_distance, ref: slam_toolbox.minimum_travel_distance, unit: m, desc: この距離動いたらスキャンを使う（/odom つきで 0.1）}
       - {name: map_update_interval, ref: slam_toolbox.map_update_interval, unit: s, desc: /map を出す間隔}
+    layer: perception
+  - id: nav2
+    label: Nav2（controller / planner）
+    file: 外部パッケージ ros-jazzy-navigation2
+    role: 地図の行き先までの道を planner_server が考え、controller_server（Regulated Pure Pursuit）が /cmd_vel_nav に速度を出す。behavior_server・bt_navigator・lifecycle_manager_navigation を含む。autonomy_node はアクションで行き先を頼み、/cmd_vel_nav と /plan を受け取る
+    publishes: [/cmd_vel_nav, /plan]
+    subscribes: [/map, /odom, /tf]
+    params: []
     layer: perception
   - id: system_monitor_node
     label: system_monitor_node
@@ -695,7 +703,7 @@ nodes:
     layer: sensor
 
 topics:
-  - {name: /scan, type: sensor_msgs/LaserScan, desc: LiDAR 360° スキャン（約 8 Hz）}
+  - {name: /scan, type: sensor_msgs/LaserScan, desc: LiDAR 360° スキャン（約 10 Hz）}
   - {name: /camera/image_raw/compressed, type: sensor_msgs/CompressedImage, desc: カメラ JPEG（Camera Module 3 Wide、30 Hz）}
   - {name: /imu/data, type: sensor_msgs/Imu, desc: 姿勢・角速度・加速度（20 Hz）}
   - {name: /imu/mag, type: sensor_msgs/MagneticField, desc: 磁気（T、20 Hz、AMG / NDOF のときだけ。補正をかけて 1 秒平均）}
@@ -719,6 +727,9 @@ topics:
   - {name: /odom, type: nav_msgs/Odometry, desc: 車輪のオドメトリ（encoder_odom_node、20 Hz）}
   - {name: /map, type: nav_msgs/OccupancyGrid, desc: SLAM の地図（5 cm / セル、2 秒ごと、transient local）}
   - {name: /pose, type: geometry_msgs/PoseWithCovarianceStamped, desc: 地図の上の自己位置（slam_toolbox）}
+  - {name: /tf, type: tf2_msgs/TFMessage, desc: 座標系の関係（odom → base_footprint、base_link → laser など）}
+  - {name: /cliff_marks_clear, type: std_msgs/String (JSON), desc: 保存した地図の段差の印を全部消す要求（POST /api/cliff_marks から dashboard_node が流す）}
+  - {name: /cliff_marks_edit, type: std_msgs/String (JSON), desc: 段差の印を 1 つ置く・消す要求（POST /api/cliff_marks から dashboard_node が流す）}
 
 drive_modes:
   states:
@@ -779,10 +790,17 @@ autonomy:
 api:
   rest:
     - {method: GET, path: /, desc: ダッシュボード HTML, auth: false}
-    - {method: GET, path: /api/status, desc: テレメトリ一式（cmd_vel / scan / imu / system / obstacle / camera / drive_mode / autonomy / cliff / slam（places つき） / route / jetson_host / joy / lidar（よごれチェック。ratio・far_m・ok・bad_s））, auth: false}
+    - {method: GET, path: /api/status, desc: テレメトリ一式（cmd_vel / scan / imu / mag / odom / system / obstacle / camera / drive_mode / autonomy / cliff / slam（places つき） / route / jetson_host / mypc_host / joy / lidar（よごれチェック）/ limits）, auth: false}
     - {method: GET, path: /api/gpio, desc: 40 ピンヘッダーと Motor HAT の 3V3 / GND（各 6 本）の配線表, auth: false}
     - {method: GET, path: /api/motor_hat, desc: Motor HAT M1〜M4 割り付けとエンコーダーピン, auth: false}
     - {method: POST, path: /api/imu/mag_calibrate, desc: 磁気の補正を始める（30 秒のあいだ床で 1〜2 回まわす。imu_node の /imu/mag_calibrate）, auth: true}
+    - {method: POST, path: /api/cliff/floor_calibrate, desc: 平らな床に置いて、落下防止センサーの床の距離を測り直す（cliff_node の /cliff/floor_calibrate）, auth: true}
+    - {method: POST, path: /api/cliff_marks, desc: '地図の段差の印 {action: add|remove|clear, x, y}。autonomy_node が避ける所として使う', auth: true}
+    - {method: GET, path: /api/backup, desc: ラズパイのバックアップ一覧・使用中のディスク・復元スクリプト（sudoers）の有無, auth: false}
+    - {method: GET, path: /api/backup/progress, desc: ラズパイと Jetson のバックアップ中・終わった仕事の進み具合, auth: false}
+    - {method: POST, path: /api/restore, desc: '選んだラズパイのバックアップを復元 {name}（root の ai-car-restore を発動。約 5 分、ダッシュボードは一度止まり自動再起動）', auth: true}
+    - {method: GET, path: /api/jetson_backup, desc: Jetson のバックアップ一覧・使用中のディスク・復元スクリプト（sudoers）の有無, auth: false}
+    - {method: POST, path: /api/jetson_restore, desc: '選んだ Jetson のバックアップを復元 {name}（Pi 経由 SSH で Jetson の root スクリプトを発動。約 10 分）', auth: true}
     - {method: GET, path: /api/version, desc: バージョン（package.xml）・公開日（CHANGELOG）・いまの git の版, auth: false}
     - {method: GET, path: /api/architecture, desc: この説明画面の構成定義（実機の生存トピック付き）, auth: false}
     - {method: GET, path: '/api/program?file=…', desc: プログラム一覧に登録したファイルの中身（一覧にないファイルは 404）, auth: false}
@@ -793,9 +811,11 @@ api:
     - {method: POST, path: /api/drive_output, desc: 'ダッシュボードの「出力」{percent}（手動・ゲームパッド・自動・声の最大の速さ）', auth: true}
     - {method: POST, path: /api/slam/save, desc: "今の SLAM の地図を .pgm / .yaml と、名前（name）を付けた slam_toolbox の地図データ・段差の印・車の位置・カメラの写真で保存（同じ名前は上書き）", auth: true}
     - {method: GET, path: /api/slam/maps, desc: 名前を付けて保存した地図の一覧（車を置く位置・向き、段差の印、使用中の地図）}
-    - {method: GET, path: "/api/slam/maps/{id}/map.png", desc: 保存した地図の絵（/photo.jpg は保存したときのカメラの写真）}
+    - {method: GET, path: "/api/slam/maps/{id}/map.png", desc: 保存した地図の絵}
+    - {method: GET, path: "/api/slam/maps/{id}/photo.jpg", desc: 地図を保存したときのカメラの写真, auth: false}
     - {method: POST, path: /api/slam/maps/load, desc: 選んだ地図を、保存したときの車の位置から始めるように読みこむ（止まっているときだけ）, auth: true}
-    - {method: POST, path: /api/slam/maps/rename, desc: 保存した地図の名前を変える（/delete で消す）, auth: true}
+    - {method: POST, path: /api/slam/maps/rename, desc: 保存した地図の名前を変える, auth: true}
+    - {method: POST, path: /api/slam/maps/delete, desc: 保存した地図を消す（使用中の地図は消せない）, auth: true}
     - {method: POST, path: /api/slam/clear, desc: SLAM の地図を消して今いる所から作り直す（slam_toolbox の reset。行き先もやめる）, auth: true}
     - {method: POST, path: /api/slam/mapping, desc: '地図作り {action: go|cancel|north, deg}。go は地図を消し、10 秒止まって北をはかってから、まだ見ていない所のはしを Nav2 で回り、最後にスタートにもどる（出力 10%、もどるときは 20%、15 分まで）。LiDAR がよごれていると、地図を消さずに始めない。north は北の向きを deg 度直す', auth: true}
     - {method: GET, path: /api/places, desc: '今の地図の緑の点（名前つきの場所） {places: [{name, x, y}], map}', auth: false}
@@ -814,6 +834,9 @@ api:
     - {method: POST, path: /api/stackchan/photo, desc: スタックちゃんで 5 秒数えて撮影する（GET /api/stackchan/photo.jpg で写真）, auth: true}
     - {method: POST, path: /api/stackchan/enroll, desc: 撮った写真の顔を名前で登録する, auth: true}
     - {method: POST, path: /api/stackchan/stream, desc: スタックちゃんのカメラの配信を始める・止める（GET /api/stackchan/frame.jpg で今の 1 枚）, auth: true}
+    - {method: POST, path: /api/stackchan/mode, desc: 'スタックちゃんの会話の行き先 {mode: local|net}。local は Jetson、net は XiaoZhi のネット', auth: true}
+    - {method: GET, path: /api/stackchan/photo.jpg, desc: スタックちゃんで撮った写真（320×240 JPEG）, auth: true}
+    - {method: GET, path: /api/stackchan/frame.jpg, desc: スタックちゃんのカメラ配信の今の 1 枚（JPEG）, auth: true}
     - {method: POST, path: /api/stop, desc: 全モード停止（ゼロ速度 + stop モード要求）, auth: true}
     - {method: POST, path: /api/drive_mode, desc: 'モード切替 {mode: manual|auto|stop}', auth: true}
     - {method: POST, path: /api/jetson/detections, desc: Jetson（NanoOWL）の物体検出 → /jetson_detections, auth: true}
@@ -871,7 +894,7 @@ programs:
   - {place: ラズパイ, name: perception_node, file: src/ai_car_web/ai_car_web/perception_node.py, role: LiDAR と AI HAT+ の YOLO で障害物を判定, video: perception_node_yukkuri.mp4}
   - {place: ラズパイ, name: seg_display_node, file: src/ai_car_web/ai_car_web/seg_display_node.py, role: TM1637 の 7 セグ LED に状態を出す（既定は使わない）, video: seg_display_node_yukkuri.mp4}
   - {place: ラズパイ, name: lidar_watchdog_node, file: src/ai_car_web/ai_car_web/lidar_watchdog_node.py, role: /scan が止まったら rplidar・USB をつなぎ直す, video: lidar_watchdog_node_yukkuri.mp4}
-  - {place: ラズパイ, name: camera_watchdog_node, file: src/ai_car_web/ai_car_web/camera_watchdog_node.py, role: カメラ映像が止まったら camera_node を起動し直す, video: camera_watchdog_node_yukkuri.mp4}
+  - {place: ラズパイ, name: camera_watchdog_node, file: src/ai_car_web/ai_car_web/camera_watchdog_node.py, role: カメラ映像が止まったら camera_node を起動し直す}
   - {place: ラズパイ, name: imu_node, file: src/ai_car_web/ai_car_web/imu_node.py, role: BNO055 → /imu/data・/imu/mag, video: imu_node_yukkuri.mp4}
   - {place: ラズパイ, name: cliff_node, file: src/ai_car_web/ai_car_web/cliff_node.py, role: VL53L1X で段差（落下）を見張る, video: cliff_node_yukkuri.mp4}
   - {place: ラズパイ, name: system_monitor_node, file: src/ai_car_web/ai_car_web/system_monitor_node.py, role: CPU・温度・電圧・AI HAT+ の状態, video: system_monitor_node_yukkuri.mp4}
