@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [2.11.3] - 2026-12-03
+
+- 「知覚と自律走行」タブで行動ルールと知覚フローが空だった画面バグを修正（`architectureData.autonomy` を見る）。ローカル表示では 9 件の行動ルールと 4 件の知覚フローが出ることを確認
+- ソフトウェア構成に `robot_state_publisher` と `/tf_static` を追加し、`/tf` は動く座標系（map → odom、odom → base_footprint）、`/tf_static` は URDF の固定座標系という説明に修正。Nav2 は local/global costmap を含み `/scan` も見る説明にし、Topic グラフは主要 Topic、補助 Topic は一覧表に出す注記を追加
+- `system_monitor_node` が `/cmd_vel` を購読して走行中だけ 5V 不足を見ることを構成説明と `dashboard.yaml` に追加。パトロール写真 API のプレースホルダーを `{pid}` / `{n}` にそろえた
+- README・PROJECT_STATUS の残っていた古い説明を修正（SLAM は Level 2 で使う、壊れたバックアップ文言、dashboard_node / system_monitor_node の publish・subscribe・API 説明）
+
 ## [2.11.2] - 2026-12-03
 
 - ダッシュボード総点検で見つかった説明と実装のずれを修正。AUTO 進入では障害物 stop を拒否せず、AUTO 走行中の段差では drive_mode_node が STOP にせず autonomy_node が下がって回る、という実装どおりの説明に `PROJECT_STATUS.md` と `drive_mode_node.py` のコメントを合わせた（走行・安全の動作自体は変更なし）

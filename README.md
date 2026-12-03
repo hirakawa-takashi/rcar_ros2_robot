@@ -2,7 +2,7 @@
 
 Raspberry Pi 5 + ROS2 Jazzy で動作するメカナム4輪自律走行ロボット AI-CAR のワークスペース。
 
-- バージョン: 2.11.2（2026-12-03。変更は `CHANGELOG.md`、上げ方は `AGENTS.md`）
+- バージョン: 2.11.3（2026-12-03。変更は `CHANGELOG.md`、上げ方は `AGENTS.md`）
 
 ## パッケージ
 
@@ -61,8 +61,8 @@ sudo systemctl enable --now ai-car-fan.service   # 45/50/55/62℃ を設定（�
 
 `dashboard_node`
 
-- Publish: `/cmd_vel_manual` (`geometry_msgs/Twist`、Web・ゲームパッド・スタックちゃんの手動指令。`/cmd_vel` にするのは `drive_mode_node` だけ)、`/drive_output` (`std_msgs/Float32`、「出力」0.1〜1.0)、`/drive_mode_request`、`/nav_goal`（地図の行き先）、`~/status` (`std_msgs/String`)
-- Subscribe: `/scan`、`/imu/data`、`/imu/mag`、`/odom`、`/map`、`/pose`、`/system_status`、`/camera/image_raw/compressed`、`/obstacle_status`、`/cliff_status`、`/drive_mode`、`/autonomy_status`、`/motor_status`、`/joy_cmd`
+- Publish: `/cmd_vel_manual` (`geometry_msgs/Twist`、Web・ゲームパッド・スタックちゃんの手動指令。`/cmd_vel` にするのは `drive_mode_node` だけ)、`/drive_output` (`std_msgs/Float32`、「出力」0.1〜1.0)、`/drive_mode_request`、`/nav_goal`（地図の行き先）、`/jetson_detections`、`/cliff_marks_clear`、`/cliff_marks_edit`、`~/status` (`std_msgs/String`)
+- Subscribe: `/scan`、`/imu/data`、`/imu/mag`、`/imu/mag_status`、`/odom`、`/map`、`/pose`、`/system_status`、`/camera/image_raw/compressed`、`/obstacle_status`、`/cliff_status`、`/drive_mode`、`/autonomy_status`、`/joy_cmd`
 - HTTP: `GET /`、`GET /api/status`、`GET /api/architecture`、`GET /api/program?file=…`（プログラム一覧のファイルの中身）、`GET /api/dev_diary?days=7&before=…&tag=…`（開発日記。DB から 7 日ずつ）、`POST /api/cmd_vel`、`POST /api/stop`、`POST /api/drive_output`、`POST /api/drive_mode`、`POST /api/slam/save`（名前を付けて地図の絵と slam_toolbox の地図データを保存）、`GET /api/slam/maps`・`POST /api/slam/maps/load`（保存した地図の一覧・選んで読みこむ）、`POST /api/nav`（地図の行き先 plan / go / cancel）、`GET /api/camera/snapshot`、`GET /api/camera/stream`（MJPEG）、WebSocket `/ws` など（全部はプロジェクト説明の「Web API」タブ）
 - パラメータ: `src/ai_car_web/config/dashboard.yaml`
 
@@ -85,7 +85,7 @@ sudo systemctl enable --now ai-car-fan.service   # 45/50/55/62℃ を設定（�
 | `imu_node` | BNO055（0x29）→ `/imu/data`（20 Hz）・`/imu/mag` |
 | `perception_node` | `/scan` → `/obstacle_status`。カメラ画像の AI（YOLOv8m・Hailo-8、10 回/秒）で物の名前を出す（表示だけ。速さには使わない） |
 | `autonomy_node` | Level 1 自律走行（LiDAR の反応で前進・旋回）と Level 2（`/nav_goal` の行き先へ Nav2 で向かい、`/cmd_vel_nav` を中継）→ `/cmd_vel_auto` |
-| Nav2（`nav2.launch.py`） | `controller_server`（Regulated Pure Pursuit）・`planner_server`（NavFn）・`behavior_server`・`bt_navigator`。slam_toolbox の `/map` と map → odom の TF を使い、速度は `/cmd_vel_nav`。`use_nav2`（既定 true、`use_slam:=true` のとき 40 秒後に起動） |
+| Nav2（`nav2.launch.py`） | `controller_server`（Regulated Pure Pursuit）・`planner_server`（NavFn）・`behavior_server`・`bt_navigator`・local/global costmap。slam_toolbox の `/map` と map → odom の TF を使い、costmap は `/scan` も見る。速度は `/cmd_vel_nav`。`use_nav2`（既定 true、`use_slam:=true` のとき 40 秒後に起動） |
 | `joy_teleop_node` | Logitech F710 → `/joy_cmd` |
 | `lidar_watchdog_node` | `/scan` が止まったら rplidar を起動し直し、だめなら USB の電気を入れ直す |
 | `camera_watchdog_node` | `/camera/image_raw/compressed` が 20 秒止まったら camera_node を起動し直す（`use_camera` が true のとき一緒に起動） |
@@ -95,8 +95,9 @@ sudo systemctl enable --now ai-car-fan.service   # 45/50/55/62℃ を設定（�
 `system_monitor_node`
 
 - Publish: `/system_status` (`std_msgs/String`, JSON, 既定 1Hz)
+- Subscribe: `/cmd_vel`（走っているときだけ 5V 不足を数える。指令の先は `cmd_vel_topic`）
 - 内容: CPU 使用率（全体・コア別）・クロック・温度・ロードアベレージ、メモリ/Swap/ディスク、PMIC レール別の電圧・電流・電力と合計消費電力、スロットリング状態、AI HAT+ (Hailo-8) 検出状態、ROS 2 のログの片付けの結果（`logs`）
-- パラメータ: `publish_rate` / `topic` / `enable_pmic` / `enable_hailo` / `ros_log_dir` / `enable_log_cleanup` / `log_cleanup_interval` / `log_keep_per_node` / `log_max_total_mb` / `log_empty_age_h`
+- パラメータ: `publish_rate` / `topic` / `enable_pmic` / `enable_hailo` / `cmd_vel_topic` / `ros_log_dir` / `enable_log_cleanup` / `log_cleanup_interval` / `log_keep_per_node` / `log_max_total_mb` / `log_empty_age_h`
 - ROS 2 のログ（`~/.ros/log`）の見張りをする（既定 true、起動 60 秒後に 1 回目、そのあと `log_cleanup_interval` 3600 秒ごと）。ノード名ごとに新しい `log_keep_per_node`（既定 5）個と、動き中のノードが開いているログは残し、0 バイトで `log_empty_age_h`（既定 24 時間）以上前のもの、合計が `log_max_total_mb`（既定 200 MB）をこえる古いものから消す。止まった `camera_node` は 1 秒に約 200 行 out して 14 時間で 13 GB のログになった（2026-11-20 実機）。結果は `/system_status` と `/api/status` の `logs` に出る（ログの個数・合計・片付けた個数と容量）。
 - 依存: `python3-psutil`、`vcgencmd`（Raspberry Pi）、`lspci`
 - AI HAT+ の情報は `/dev/hailo0`（`hailo_pci` ドライバ）と `hailortcli` の有無に応じて段階的に表示する。ドライバ未導入時は PCIe 検出状態のみ。
@@ -365,7 +366,7 @@ Jetson Orin Nano Super（`jetson@<Tailscale IP>`）で動かすもの。それ�
 - **復元（稼働Pi・R2）**：ダッシュボードカードでバックアップを選んで「選んだバックアップを復元」ボタン（`POST /api/restore`、sudoersホワイトリスト、バックアップ名正規表現検証、約5分・ダッシュボードが一度止まり自動再起動）。SSH手動は `sudo /usr/local/sbin/ai-car-restore <バックアップ名>`（同じ）。中身＝sha256照合→dashboard停止→Tier A rsync上書き→Tier B units/udev/config.txt再導入→dashboard再起動。colcon buildは自動実行しない（必要時 `colcon build --symlink-install`）。復元スクリプトは発音元がダッシュボードでもダッシュボード停止に殺されないようcgroupから抜ける処理あり（root側反映には `install_service.sh` 再実行1回）。
 - **復元（Jetson）**：カードでJetsonバックアップを選んで「選んだJetsonバックアップを復元」ボタン（`POST /api/jetson_restore`＝Pi SSH→Jetson `sudo -n /usr/local/bin/ai-jetson-restore <名前>`。Jetson sudoersホワイトリスト `systemd/ai-jetson-restore.sudoers` をJetson側で1回導入、ユーザーパスワード必要。sha256照合→Tier A上書き→Tier B units/extlinux/netplan再導入→jetson-*・ollama再起動、約10分。netplan applyはSSH切断リスクのため手動）。SSH手動復元も私（strata）に依頼できる。
 - **Jetson反映**：スクリプトを変えたら scp で `/home/jetson/ai-jetson-backup.sh` へ置き、Jetson側で CR除去（`tr -d '\r'`）＋ `bash -n` 構文確認（Windowsミラー由来はCRLFでbashが動かない）。
-- **ダッシュボードカード**：「バックアップ（ラズパイ と Jetson の2系統）」。ラズパイ系統＝ドロップダウン（新しい順・30個まで）＋「選んだバックアップを復元」ボタン。Jetson系統＝ドロップダウン＋「選んだJetsonバックアップを復元」ボタン。作成ボタンはv1.31.7–v1.31.8、詳細表示行はv1.31.9で削除。状態バッジ（ラズパイ バックアップ_versionアップ／Jetson 復元sudoers OK）。
+- **ダッシュボードカード**：「バックアップ（ラズパイ と Jetson の2系統）」。ラズパイ系統＝ドロップダウン（新しい順・30個まで）＋「選んだバックアップを復元」ボタン。Jetson系統＝ドロップダウン＋「選んだJetsonバックアップを復元」ボタン。作成ボタンはv1.31.7–v1.31.8、詳細表示行はv1.31.9で削除。状態バッジ（ラズパイ バックアップ／Jetson 復元sudoers OK）。
 - **開発フック**：PRマージ前にPiバックアップを必ず作る（バージョンアップ時、strata側で自動化）。Piのバージョンアップ反映時（deploy後）にJetsonバックアップもSSHで作成し、PCミラーへsha256照合コピー。`install_service.sh`（Pi）と `ai-jetson-restore.sudoers`（Jetson）のsudo導入はユーザーのパスワードで1回だけ必要。
 - **PCミラー**：ラズパイで `bash scripts/ai-backup-mirror.sh pi|jetson [ファイル名.tar.zst]`（v2.6.0、super、手動）。名前を省くと一番新しいもの。ラズパイから PC（WSL `super@100.86.172.21`）へ直接送り（Jetson の分はラズパイ経由、1 秒に約 7〜16 MB）、PC にとちゅうまであれば続きから送り、manifest もコピーして sha256 を照合する。記録は `~/mirror-pi.log`・`~/mirror-jetson.log`。エージェントが終わっても続けるには `setsid nohup bash scripts/ai-backup-mirror.sh jetson >/dev/null 2>&1 &`。前提：ラズパイの公開鍵が PC の WSL と Jetson の authorized_keys にある（2026-11-05 に PC へ導入）。
   - v2.8.0 から、ダッシュボードが自動で送る：manifest のある一番新しいバックアップ（ラズパイ・Jetson それぞれ）が `~/mirror-pi.log`・`~/mirror-jetson.log` に `OK sha256` でなく、その機械でバックアップ中でなければ、`ai-backup-mirror.sh` を動かす（定時ではない。失敗したら 10 分あけてもう一度）。結果はバックアップのカードの「PC へのコピー」に出る。止めるときは `dashboard.yaml` の `backup_auto_mirror: false`。

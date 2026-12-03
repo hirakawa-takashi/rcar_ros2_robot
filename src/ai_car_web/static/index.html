@@ -3278,7 +3278,8 @@ function renderNodes(a) {
     rplidar: [100, 55], camera: [100, 105], imu_node: [100, 155], cliff_node: [100, 205],
     system_monitor_node: [100, 255], encoder_odom_node: [100, 305], lidar_watchdog_node: [100, 355],
     camera_watchdog_node: [100, 405], joy_teleop_node: [100, 455], dashboard_node: [100, 565],
-    slam_toolbox: [560, 55], perception_node: [560, 205], autonomy_node: [560, 380], nav2: [560, 510],
+    slam_toolbox: [560, 55], robot_state_publisher: [560, 125], perception_node: [560, 205],
+    autonomy_node: [560, 380], nav2: [560, 510],
     drive_mode_node: [930, 380], motor_driver_node: [1235, 470],
   };
   const topicCoords = {
@@ -3287,7 +3288,7 @@ function renderNodes(a) {
     '/map': [330, 355], '/pose': [330, 405], '/tf': [330, 455], '/joy_cmd': [330, 505],
     '/cmd_vel_manual': [330, 555], '/drive_mode_request': [330, 605], '/jetson_detections': [330, 655],
     '/drive_output': [330, 705],
-    '/obstacle_status': [760, 205], '/cmd_vel_auto': [760, 350], '/autonomy_status': [760, 400],
+    '/tf_static': [760, 120], '/obstacle_status': [760, 205], '/cmd_vel_auto': [760, 350], '/autonomy_status': [760, 400],
     '/nav_goal': [760, 450], '/cmd_vel_nav': [760, 500], '/plan': [760, 550], '/drive_mode': [760, 600],
     '/cmd_vel': [1085, 425], '/motor_status': [1085, 500],
   };
@@ -3332,7 +3333,9 @@ function renderNodes(a) {
   const rows = topics.map(t => [esc(t.name), esc(t.type || '-'), esc(t.desc || '-'),
     liveTopic(t, live) ? '<span class="topiclive">● live</span>' : '<span class="topicdead">● planned</span>']);
   return `<h3>ROS 2 ノード / Topic グラフ</h3>${svg}<div id="arch_detail" class="archdetail">ノードまたは Topic をクリックすると詳細を表示します。</div><h3>Topic 一覧</h3>` +
-    aboutTable(['名前', '型', '説明', '状態'], rows) + renderPrograms(a.programs || []);
+    aboutTable(['名前', '型', '説明', '状態'], rows) +
+    '<div class="note">グラフには主要な Topic を配置しています。補助的な Topic（磁気・段差の印の編集など）は、下の一覧表にだけ出ます。</div>' +
+    renderPrograms(a.programs || []);
 }
 function renderPrograms(programs) {
   if (!programs.length) return '';
@@ -3431,9 +3434,10 @@ function renderAboutAutonomy(a) {
   const wedges = [[-30, 30, '#e04b4b'], [30, 150, '#b4d455'], [-150, -30, '#b4d455'], [150, 210, '#687383'], [0, 30, '#f08b36'], [-30, 0, '#f08b36']];
   wedges.forEach(([a1, a2, color]) => { const rad = x => x * Math.PI / 180, R = 190; svg += `<path d="M0 0 L${Math.sin(rad(a1)) * R} ${-Math.cos(rad(a1)) * R} A${R} ${R} 0 0 1 ${Math.sin(rad(a2)) * R} ${-Math.cos(rad(a2)) * R} Z" fill="${color}" opacity=".18" stroke="${color}"/>`; });
   svg += '<path d="M0 -215 L0 -195" stroke="#e8eaed" stroke-width="2" marker-end="url(#front-arrow)"/><text x="0" y="-222" fill="#e8eaed" text-anchor="middle" font-size="12">前</text><rect x="-32" y="-48" width="64" height="96" rx="14" fill="#2a3340" stroke="#9fb0c7"/><path d="M0 -48 l-12 15 h24 z" fill="#e8eaed"/><text x="0" y="5" fill="#e8eaed" text-anchor="middle" font-size="12">AI-CAR</text></g></svg>';
-  const behavior = (a.behaviors || []).map(b => [esc(b.label), esc(b.condition), esc(b.output)]);
+  const au = a.autonomy || {};
+  const behavior = (au.behaviors || []).map(b => [esc(b.label), esc(b.condition), esc(b.output)]);
   return `<h3>LiDAR セクターと距離しきい値</h3>${svg}<div class="powerlegend"><span><i style="background:#e04b4b"></i>前</span><span><i style="background:#b4d455"></i>左右</span><span><i style="background:#687383"></i>後</span><span><i style="background:#f08b36"></i>前左/前右</span></div><h3>行動ルール</h3>${aboutTable(['行動', '条件', '出力'], behavior)}<h3>知覚フロー</h3>` +
-    `<ol>${(a.perception_flow || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+    `<ol>${(au.perception_flow || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
 }
 function renderApi(a) {
   const api = a.api || {};
