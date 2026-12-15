@@ -934,7 +934,7 @@ document.querySelector('.pad button.stop').addEventListener('click', () => apiPo
 
 function isFormEditingTarget(ev) {
   const t = ev.target;
-  return t && (t.matches('input, textarea, select') || t.isContentEditable);
+  return t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable);
 }
 document.addEventListener('keydown', ev => {
   if (isFormEditingTarget(ev)) return;
