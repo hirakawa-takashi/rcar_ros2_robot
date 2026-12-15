@@ -857,16 +857,41 @@ const tokenInput = document.getElementById('api_token');
 const tokenEdit = document.getElementById('api_token_edit');
 tokenInput.value = localStorage.getItem(TOKEN_KEY) || '';
 // APIキーはふだん読むだけ。「変更」→ 確認 → 入力 →「保存」（Enter）で保存する
+let tokenCheckSeq = 0;
 function saveToken() {
-  localStorage.setItem(TOKEN_KEY, tokenInput.value);
+  const token = tokenInput.value.trim();
+  tokenInput.value = token;
+  const note = document.getElementById('auth_note');
+  if (token && !/^[\x20-\x7e]*$/.test(token)) {
+    tokenCheckSeq++;
+    note.textContent = 'APIキーは半角で入力してください';
+    tokenInput.readOnly = false;
+    tokenEdit.textContent = '保存';
+    tokenInput.focus();
+    tokenInput.select();
+    return;
+  }
+  localStorage.setItem(TOKEN_KEY, token);
   tokenInput.readOnly = true;
   tokenEdit.textContent = '変更';
+  note.textContent = 'APIキーを確かめています…';
+  const checkSeq = ++tokenCheckSeq;
+  fetch('/api/stackchan/status', {headers: authHeaders(), cache: 'no-store'}).then(r => {
+    if (checkSeq !== tokenCheckSeq) return;
+    note.textContent = r.status === 401
+      ? '401: API トークンが無効です'
+      : 'APIキーを保存しました。操作をもう一度押してください';
+  }).catch(() => {
+    if (checkSeq !== tokenCheckSeq) return;
+    note.textContent = 'APIキーを保存しました（確認できませんでした）';
+  });
 }
 tokenEdit.addEventListener('click', () => {
   if (!tokenInput.readOnly) return saveToken();
   if (!confirm('APIキーを変更しますか？\nまちがえると、ボタンで操作できなくなります。')) return;
   tokenInput.readOnly = false;
   tokenEdit.textContent = '保存';
+  document.getElementById('auth_note').textContent = '';
   tokenInput.focus();
   tokenInput.select();
 });
