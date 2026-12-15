@@ -932,13 +932,19 @@ document.querySelectorAll('.pad button').forEach(btn => {
 });
 document.querySelector('.pad button.stop').addEventListener('click', () => apiPost('/api/stop'));
 
+function isFormEditingTarget(ev) {
+  const t = ev.target;
+  return t && (t.matches('input, textarea, select') || t.isContentEditable);
+}
 document.addEventListener('keydown', ev => {
+  if (isFormEditingTarget(ev)) return;
   const map = {ArrowUp: [1,0,0], ArrowDown: [-1,0,0], ArrowLeft: [0,0,1],
                ArrowRight: [0,0,-1], a: [0,1,0], d: [0,-1,0], ' ': [0,0,0]};
   const v = map[ev.key];
   if (v) { ev.preventDefault(); send(v[0], v[1], v[2]); }
 });
 document.addEventListener('keyup', ev => {
+  if (isFormEditingTarget(ev)) return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','a','d'].includes(ev.key)) {
     send(0, 0, 0);
   }
