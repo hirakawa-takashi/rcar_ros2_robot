@@ -141,6 +141,11 @@
   .mapsinfo { font-size: 14px; line-height: 1.6; }
   .mapsbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .mapsbtns .go { background: #2e7d32; color: #fff; }
+  .mapauth { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px;
+             padding: 8px 10px; border: 1px solid #5a4416; border-radius: 6px;
+             background: #2b2415; color: #f0c674; font-size: 13px; }
+  .mapauth button { padding: 6px 10px; font-size: 13px; }
+  .mapauth[hidden] { display: none; }
   @media (max-width: 900px) { .mapsbody, .mapsview { grid-template-columns: 1fr; } }
   #wiring_store { display: none; }
   #about_wiring .card { margin-top: 14px; }
@@ -417,6 +422,10 @@
           <button id="maps_rename" disabled>名前を変える</button>
           <button id="maps_delete" disabled>消す</button>
           <span id="maps_msg"></span>
+        </div>
+        <div id="maps_auth" class="mapauth" hidden>
+          <span>APIキーが必要です。手動操作カードの APIキーに入れて保存してください。</span>
+          <button id="maps_auth_open" type="button">APIキーを入れる</button>
         </div>
       </div>
     </div>
@@ -838,7 +847,12 @@
 <script>
 const TOKEN_KEY = 'ai_car_api_token';
 const urlToken = new URLSearchParams(location.search).get('token');
-if (urlToken) localStorage.setItem(TOKEN_KEY, urlToken);
+if (urlToken) {
+  localStorage.setItem(TOKEN_KEY, urlToken);
+  const url = new URL(location.href);
+  url.searchParams.delete('token');
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+}
 const tokenInput = document.getElementById('api_token');
 const tokenEdit = document.getElementById('api_token_edit');
 tokenInput.value = localStorage.getItem(TOKEN_KEY) || '';
@@ -2355,6 +2369,7 @@ function mapsYawWord(deg) {
 function openMaps() {
   document.getElementById('maps').classList.remove('hidden');
   document.getElementById('maps_msg').textContent = '';
+  document.getElementById('maps_auth').hidden = true;
   loadMapsList();
 }
 function closeMaps() { document.getElementById('maps').classList.add('hidden'); }
@@ -2453,10 +2468,27 @@ function mapsAutoOpen(sl) {
   if (sl.loaded) return;
   loadMapsList().then(list => { if (list.length) openMaps(); });
 }
+function isAuthError(j) {
+  const text = j ? `${j.detail || ''} ${j.reason || ''} ${j.error || ''}` : '';
+  return text.includes('API トークン');
+}
+function setMapsAuth(j) {
+  document.getElementById('maps_auth').hidden = !isAuthError(j);
+}
+function focusApiToken() {
+  closeMaps();
+  tokenInput.scrollIntoView({behavior: 'smooth', block: 'center'});
+  tokenInput.readOnly = false;
+  tokenEdit.textContent = '保存';
+  document.getElementById('auth_note').textContent = 'APIキーを入れて「保存」を押してください';
+  setTimeout(() => { tokenInput.focus(); tokenInput.select(); }, 250);
+}
 function mapsError(j) {
+  if (isAuthError(j)) return 'APIキーが必要です。下のボタンから入力できます。';
   return j && (j.detail || j.reason) ? (j.detail || j.reason) : '失敗しました';
 }
 document.getElementById('sl_pick').addEventListener('click', openMaps);
+document.getElementById('maps_auth_open').addEventListener('click', focusApiToken);
 document.getElementById('maps_close').addEventListener('click', closeMaps);
 document.getElementById('maps').addEventListener('click', ev => { if (ev.target.id === 'maps') closeMaps(); });
 document.getElementById('maps_load').addEventListener('click', () => {
@@ -2465,6 +2497,7 @@ document.getElementById('maps_load').addEventListener('click', () => {
   const msg = document.getElementById('maps_msg');
   msg.textContent = `「${m.name}」を読みこみ中...`;
   apiPost('/api/slam/maps/load', {id: m.id}).then(r => r && r.json()).then(j => {
+    setMapsAuth(j);
     if (j && j.ok) { msg.textContent = ''; closeMaps(); } else msg.textContent = mapsError(j);
   }).catch(() => { msg.textContent = '失敗しました'; });
 });
@@ -2473,6 +2506,7 @@ document.getElementById('maps_rename').addEventListener('click', () => {
   const name = m && prompt('新しい名前', m.name);
   if (!name) return;
   apiPost('/api/slam/maps/rename', {id: m.id, name}).then(r => r && r.json()).then(j => {
+    setMapsAuth(j);
     document.getElementById('maps_msg').textContent = j && j.ok ? '名前を変えました' : mapsError(j);
     loadMapsList(m.id);
   }).catch(() => {});
@@ -2481,6 +2515,7 @@ document.getElementById('maps_delete').addEventListener('click', () => {
   const m = mapsSel;
   if (!m || !confirm(`「${m.name}」の地図を消します。もとにもどせません。よいですか？`)) return;
   apiPost('/api/slam/maps/delete', {id: m.id}).then(r => r && r.json()).then(j => {
+    setMapsAuth(j);
     document.getElementById('maps_msg').textContent = j && j.ok ? '消しました' : mapsError(j);
     mapsSel = null;
     loadMapsList();
@@ -2490,6 +2525,7 @@ document.getElementById('maps_new').addEventListener('click', () => {
   if (!confirm('今の地図を消して、新しい地図を作ります（保存した地図は消えません）。\n10 秒止まって北をはかってから、車が自分で動いて、まだ見ていない所を回ります（出力 10% まで、15 分まで）。よいですか？')) return;
   navPick = null;
   apiPost('/api/slam/mapping', {action: 'go'}).then(r => r && r.json()).then(j => {
+    setMapsAuth(j);
     document.getElementById('maps_msg').textContent = j && j.ok ? '' : (j && j.error) || mapsError(j);
     if (j && j.ok) closeMaps();
   }).catch(() => {});
