@@ -861,10 +861,19 @@ let tokenCheckSeq = 0;
 function saveToken() {
   const token = tokenInput.value.trim();
   tokenInput.value = token;
+  const note = document.getElementById('auth_note');
+  if (token && !/^[\x20-\x7e]*$/.test(token)) {
+    tokenCheckSeq++;
+    note.textContent = 'APIキーは半角で入力してください';
+    tokenInput.readOnly = false;
+    tokenEdit.textContent = '保存';
+    tokenInput.focus();
+    tokenInput.select();
+    return;
+  }
   localStorage.setItem(TOKEN_KEY, token);
   tokenInput.readOnly = true;
   tokenEdit.textContent = '変更';
-  const note = document.getElementById('auth_note');
   note.textContent = 'APIキーを確かめています…';
   const checkSeq = ++tokenCheckSeq;
   fetch('/api/stackchan/status', {headers: authHeaders(), cache: 'no-store'}).then(r => {

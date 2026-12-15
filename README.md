@@ -72,7 +72,7 @@ sudo systemctl enable --now ai-car-fan.service   # 45/50/55/62℃ を設定（�
 画面上部の「プロジェクト説明」ボタンから、`architecture.yaml` に基づく概要・システム構成・ハードウェア構成・3D プリント・ソフトウェア構成・運転モードと安全機構・知覚と自律走行・Web API・開発状況の 9 タブを確認できる。
 `dashboard_node.api_token` または環境変数 `AI_CAR_API_TOKEN` を設定すると、POST `/api/*` に
 `X-API-Token`（または Bearer）ヘッダーが必要になる。UI は `http://<PI_IP>:8080/?token=...` を
-一度開くとトークンを localStorage に保存し、URL の `?token=` はすぐ消す。APIキーを保存するときは前後の空白を取り、読み取り専用の GET で使えるか確かめる。地図をえらぶ画面でトークンが無い・まちがいのときは、「APIキーを入れる」ボタンから手動操作カードの入力欄へ移動できる。
+一度開くとトークンを localStorage に保存し、URL の `?token=` はすぐ消す。APIキーを保存するときは前後の空白を取り、全角文字は保存せず、読み取り専用の GET で使えるか確かめる。地図をえらぶ画面でトークンが無い・まちがいのときは、「APIキーを入れる」ボタンから手動操作カードの入力欄へ移動できる。
 
 ほかのノード（`dashboard.launch.py` で起動。`use_*` で個別に止められる）
 

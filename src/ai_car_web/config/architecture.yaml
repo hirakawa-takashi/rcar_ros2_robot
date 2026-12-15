@@ -861,7 +861,7 @@ api:
     - {method: GET, path: /api/stackchan/status, desc: スタックちゃんのカード用。Jetson の stackchan_bridge（8003 の /status）のつながり・今の様子・最後の会話・IP アドレスをそのまま返す（表示だけ）, auth: true}
     - {method: GET, path: /api/camera/stream, desc: MJPEG ストリーム, auth: false}
     - {method: WS, path: /ws, desc: テレメトリ配信（telemetry_rate Hz）。未導入環境は /api/status ポーリングにフォールバック, auth: false}
-  auth_note: dashboard_node.api_token または環境変数 AI_CAR_API_TOKEN を設定すると auth=true の API に X-API-Token（または Authorization Bearer）ヘッダーが必要。UI は ?token= を一度開くと localStorage に保存し、URL からは消す。APIキー保存時は空白を取り、読み取り専用 GET で使えるか確かめる。地図をえらぶ画面で 401 のときは APIキー入力へ進むボタンを出す
+  auth_note: dashboard_node.api_token または環境変数 AI_CAR_API_TOKEN を設定すると auth=true の API に X-API-Token（または Authorization Bearer）ヘッダーが必要。UI は ?token= を一度開くと localStorage に保存し、URL からは消す。APIキー保存時は空白を取り、全角文字は保存せず、読み取り専用 GET で使えるか確かめる。地図をえらぶ画面で 401 のときは APIキー入力へ進むボタンを出す
 
 status:
   known_issues:
