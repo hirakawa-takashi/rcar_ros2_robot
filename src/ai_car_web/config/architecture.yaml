@@ -118,7 +118,7 @@ hardware:
     - {id: tof, label: 落下防止センサー（VL53L1X）×2, sub: Dovhmoh ToF 測距 / 前後バンパー 45° 前傾, bus: I2C バス 1 / 0x30（前）・0x31（後）＋ XSHUT GPIO17 / GPIO27, power: 3V3, jump: gpio, side: bottom}
     - {id: battery_pi, label: リポ 3S 11.1V（ラズパイ側）, sub: BILRC 10000mAh / XT60 → WAGO A・B → ヒューズ 5A → スイッチ, bus: → DROK（Pi 5・センサー用 5V）, power: 12V, feeds: drok, side: top}
     - {id: battery_motor, label: 同じリポ（モーター側）, sub: WAGO A・B から分ける → ヒューズ 7.5A → スイッチ, bus: → Motor HAT のみ（Pi 側には接続しない）, power: 12V, feeds: motor_hat, side: top}
-    - {id: drok, label: DROK 降圧コンバーター, sub: 12V → 5.2V / 5A（B09JKHD3SH）, bus: USB-A → Pi 5 USB-C（PD なし。ラズパイは 3 A の電源と見る）, power: 5V, side: top}
+    - {id: drok, label: DROK 降圧コンバーター, sub: 12V → 5.2V / 5A（B09JKHD3SH）, bus: USB-A → Pi 5 USB-C（PD なし。PSU_MAX_CURRENT=5000 で 5A の電源と見る）, power: 5V, side: top}
   power_wiring:
     summary:
       - バッテリーはリポ 3S 11.1V 1 個。XT60 の線を WAGO A（＋を 2 つに分ける）と WAGO B（−をまとめる）で、ラズパイ側（ヒューズ 5A → スイッチ → DROK で 5.2V にしてラズパイへ）とモーター側（ヒューズ 7.5A → スイッチ → 12V のまま Motor HAT へ）に分ける。2 つの 12V の線どうしはつながない
@@ -134,14 +134,14 @@ hardware:
           - {label: ヒューズ 5A, sub: ラズパイ側 / 平型（ミニ）ヒューズ / 線つきホルダー（エーモン 3367）, in: ＋ 赤, out: ＋ 赤}
           - {label: スイッチ（ラズパイ）, sub: ミニロッカー 2 ピン / 配線済み 12V 20A / 箱の左の壁・後ろ側, in: ＋ 赤, out: ＋ 赤}
           - {label: DROK 降圧コンバーター, sub: 9〜36V → 5.2V / 5A（いまのもの）, in: VIN+・VIN− ねじ端子台（基板の裏に印字）, out: USB-A メス}
-          - {label: Raspberry Pi 5, sub: 電源の USB-C 口 / PD なし・3 A と見る, in: USB-C メス}
+          - {label: Raspberry Pi 5, sub: 電源の USB-C 口 / PD なし・PSU_MAX_CURRENT=5000 で 5A と見る, in: USB-C メス}
         wires:
           - {power: 12V, joint: リポの XT60 → XT60 線つきの XT60, desc: "リポ側はソケット（穴が 2 つ）と確認済み（2026-11-22）→ 線つきはピンが出ている側を使う。電圧（3 セルの合計）は 12.6V（満充電）→ 11.1V → 9.9V（ここで止める）"}
           - {power: 12V, joint: XT60 線の＋（赤）→ WAGO A、−（黒）→ WAGO B, desc: "皮を 11 mm むいて奥までさしレバーを下げる。WAGO A で＋をラズパイ側とモーター側に分け、WAGO B に−をまとめる"}
           - {power: 12V, joint: WAGO A → ヒューズ 5A（ラズパイ側）, desc: "ヒューズは＋の線だけに入れる（線つきホルダー）。DROK に流れる電気は 3A くらい（ラズパイ 約 6〜10W）"}
           - {power: 12V, joint: ヒューズ 5A → スイッチ（ラズパイ）→ WAGO D, desc: "スイッチは箱の左の壁の後ろ側の穴。切る前にラズパイをシャットダウンする"}
           - {power: 12V, joint: WAGO D → DROK の VIN+、WAGO B → DROK の VIN−, desc: "＋と−を逆にしない。DROK の VIN+・VIN− ねじ端子台に 18AWG でつなぐ（基板の裏に印字。DC ジャック・丸プラグは使わない）"}
-          - {power: 5V, joint: DROK の USB-A 口 ← USB-A → USB-C ケーブル → ラズパイの USB-C 口, desc: "PD のやりとりはないので、ラズパイは「3 A の電源」と見る（usb_max_current_enable=1 で USB 機器に 1.6 A まで）。AI HAT+・カメラ・LiDAR・IMU・落下防止センサー・エンコーダーの電気もここから"}
+          - {power: 5V, joint: DROK の USB-A 口 ← USB-A → USB-C ケーブル → ラズパイの USB-C 口, desc: "PD のやりとりはないが、DROK は 5.2V / 5A を出せるため、bootloader EEPROM の PSU_MAX_CURRENT=5000 でラズパイには 5A の電源と見せる（usb_max_current_enable=1 で USB 機器に 1.6 A まで）。AI HAT+・カメラ・LiDAR・IMU・落下防止センサー・エンコーダーの電気もここから"}
         row2_from: 2     # 分岐元（WAGO A・B のカードの下から線を下ろす）
         row2_offset: 3   # 下の段の最初のカードの列（ヒューズ 5A と同じ列にヒューズ 7.5A が来る）
         parts2:
@@ -862,7 +862,7 @@ api:
 
 status:
   known_issues:
-    - 電源は PD なし（リポ 3S → DROK 5.2V → USB-A → ラズパイ）。ラズパイは 3 A の電源と見ている（usb_max_current_enable=1 で USB に 1.6 A まで）。Camera Module 3 Wide にしてからは電圧低下 0 回だが、余裕は少ない
+    - 電源は PD なし（リポ 3S → DROK 5.2V → USB-A → ラズパイ）。DROK は 5.2V / 5A を出せるため、bootloader EEPROM の PSU_MAX_CURRENT=5000 でラズパイには 5A の電源と見せる（usb_max_current_enable=1 で USB に 1.6 A まで）。Camera Module 3 Wide にしてからは電圧低下 0 回
     - 落下防止センサー（VL53L1X ×2）は前後とも配線済み（0x30 / 0x31 で距離が読める）。段差の前で本当に止まるかは、床でまだ確かめていない
     - LiDAR は床から約 17.5 cm の高さだけを見る。それより低い物・細い物は 360° の見張りで止まらないことがある
     - LiDAR のレンズがよごれると、遠くが見えなくなる（2026-10-23、どの方向も 1.4〜1.8 m まで。1 m の通路が 36 cm に見えた。ふくと 3.8 m にもどった）。よごれチェックのしきい値（65%・2.5 m）は、2 回の数字から決めた仮の値

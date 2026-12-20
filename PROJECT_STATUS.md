@@ -1,9 +1,10 @@
 # PROJECT_STATUS.md
 
 ## 最終更新
-- バージョン: 2.11.9（2026-12-20）
+- バージョン: 2.11.10（2026-12-20）
 - 更新日: 2026-12-20
-- 更新概要: 上下逆に付けたカメラの映像を camera_ros / libcamera の orientation で 180°回すようにした（v2.11.9）。これまでの変更の中身は CHANGELOG.md
+- 更新概要: 非 PD の DROK 5.2V/5A 電源を bootloader EEPROM の PSU_MAX_CURRENT=5000 でラズパイへ正しく伝えるようにした（v2.11.10）。これまでの変更の中身は CHANGELOG.md
+- 2026-12-20（v2.11.10）: 非 PD の DROK 5.2V/5A 電源を `PSU_MAX_CURRENT=5000` でラズパイへ正しく伝える。バックアップに bootloader EEPROM 設定も残す
 - 2026-12-20（v2.11.9）: 実機で上下逆に付けた Camera Module 3 Wide の映像を `orientation: 180` で正立させる。静止時の IMU は z 加速度約 +9.6 m/s²、x/y は小さいことを実機で確認
 - 2026-12-20（v2.11.8）: リポの台のモーター取付ネジ逃げを図面の穴中心から床の中（Z8 mm）まで掘り、リポの内幅を 31.4 mm、橋とのすき間を 0.8 mmに詰め、後ろ端にラズパイ台の腕へ載る足を追加。干渉チェックにモーター取付ネジ範囲を追加
 - 2026-12-20（v2.11.7）: 縦置きリポの IMU を、基板の長辺 20 mm を前後・短辺 12 mm を上下にした垂直置きに変更。ピン列を上の長辺にし、装着済みのまっすぐなピンを -X（Pi 側）へ水平に出す。L字ピンは不要になり、axis remap・補正ファイル名・URDF・`lipo_tray.stl`・概念図・BOM・3D プリント説明を更新
@@ -166,7 +167,7 @@
 - AI HAT+ は `hailo_pci` 4.24.0 と HailoRT 4.24.0 をソース導入済み（Ubuntu 24.04 に `hailo-all` は存在しない。手順は README 参照）。温度は HailoRT C API `hailo_get_chip_temperature()` で取得済み。NPU 使用率と電力はダッシュボードでは扱わない（使用率は `HAILO_MONITOR=1` の推論アプリがある間のみ `hailortcli monitor` で参照可）。電力は未取得（`measure-power` は `UNSUPPORTED_OPCODE`、`query_health_stats()`/`query_performance_stats()` は HAILO8 非対応、`hatctl` は Ubuntu に存在せず Hailo 専用 hwmon も無し、PMIC に HAT 専用レール無し。外付け INA219 等が必要）
 - 検出物体の距離は LiDAR の方位角対応による概算で、カメラとLiDARの外部キャリブレーションは未実施（設置が同軸・同方向である前提）
 - `perception_node` の推論には HailoRT の Python バインディング（`hailo_platform`）が必要。apt には無いため HailoRT 4.24.0 のソースからビルドして導入する（手順は README 参照）。未導入の場合は LiDAR 判定のみで動作し、`/obstacle_status` の `note` に理由を表示する
-- 電源は PD なし（リポ 3S 11.1V → WAGO・ヒューズ・スイッチ → DROK 5.2V/5A → USB-A → ラズパイの USB-C。USB-A には PD のやりとりがない）。ラズパイは 3 A の電源と見ている（device tree `chosen/power/max_current` 3000）。`usb_max_current_enable=1` で USB に 1.6 A まで流す。2026/09 の電圧低下・電源断（USB 2 眼カメラのころ）は、Camera Module 3 Wide にしてからは出ていない（2026/10 の 3 日間で `Undervoltage detected` 0 回、`get_throttled=0x0`、EXT5V 4.83V）
+- 電源は PD なし（リポ 3S 11.1V → WAGO・ヒューズ・スイッチ → DROK 5.2V/5A → USB-A → ラズパイの USB-C。USB-A には PD のやりとりがない）。DROK が 5.2V / 5A を出せるため、bootloader EEPROM に `PSU_MAX_CURRENT=5000` を設定してラズパイには 5A の電源と見せる（device tree `chosen/power/max_current` 5000）。`usb_max_current_enable=1` で USB に 1.6 A まで流す。2026/09 の電圧低下・電源断（USB 2 眼カメラのころ）は、Camera Module 3 Wide にしてからは出ていない（2026/10 の 3 日間で `Undervoltage detected` 0 回、`get_throttled=0x0`、EXT5V 4.83V）
 - カメラは Ubuntu 標準の libcamera だと raspi カーネル 6.8 のエンティティ名不一致で `no cameras available` となる。`~/opt/rpicam` の Raspberry Pi 版 libcamera を使う必要がある（手順は README 参照）。さらに `~/opt/rpicam` 版の soname（`libcamera.so.0.x`）は `ros-jazzy-camera-ros`（apt）がリンクするものと同じメジャーにすること。apt 更新でずれると ROS 同梱版が読み込まれ `no cameras available` で `camera_node` が落ち続ける（2026-11-19、camera_ros 0.8.1 / `libcamera.so.0.8` に合わせ v0.8.0+rpt20261104・libpisp v1.8.0 を導入して復旧）
 - モーター M1〜M4・エンコーダーの割り付けと配線色（`motor_hat.yaml` / `gpio_pins.yaml`）は、Motor HAT 交換のとき実機で確かめた（下の「テスト結果」）。TM1637 の配線色は実配線を反映済み（オレンジ・黒・黄・緑）。AI HAT+ の ID EEPROM ピン（27/28）はヘッダー直挿しのため配線色は `PIN` 表記
 - WebSocket は `pip install --user --break-system-packages "websockets>=13"` で有効化済み（apt の python3-websockets 10.4 は uvicorn が要求する `ServerProtocol` を持たず、入れると dashboard_node が ImportError で起動しない）。未導入環境では `/api/status` の 250ms ポーリングへ自動フォールバックする
@@ -216,7 +217,7 @@
 - ROS 配信レート: 約 30Hz（`/camera/image_raw/compressed`、`FrameDurationLimits` [33333, 33333]、実測 30.04Hz）
 - ダッシュボード MJPEG: 30fps（`camera_stream_rate`）
 - AI HAT+ 推論（2026/09 の YOLOv8m のときの値。2026/10/22 の測り直し: 10 回/秒で perception_node は 1 コアの約 37 %、推論 約 32 ms、AI なしは約 27 %）: YOLOv8m、640x640 にレターボックスして 15Hz 設定（推論タイマー 0.02秒）。推論 約32.6ms、dashboard CPU 28〜33%、CPU 53.8〜54.3℃、Hailo 49.6〜50.7℃、サーマル状態 normal
-- 電源: 12V 系 → DROK 降圧コンバータ 5.2V/5A → USB-C。`/boot/firmware/config.txt` に `usb_max_current_enable=1`（USB-A からなので PD のやりとりはなく、ラズパイが認識する電源の上限は 3 A。ダッシュボードの「電源の電流上限」は `power.supply` = device tree の `chosen/power/max_current`）。実測 入力電圧 4.96〜5.02V、`get_throttled=0x0`（低電圧履歴なし）。以前のモバイルバッテリー（CIO SMARTCOBY Pro SLIM 35W、5V 時 3A 上限）では 4.77〜4.90V・低電圧フラグが発生していた
+- 電源: 12V 系 → DROK 降圧コンバータ 5.2V/5A → USB-C。`/boot/firmware/config.txt` に `usb_max_current_enable=1`、bootloader EEPROM に `PSU_MAX_CURRENT=5000`（USB-A からなので PD のやりとりはないが、DROK は 5.2V / 5A を出せる。ダッシュボードの「電源の電流上限」は `power.supply` = device tree の `chosen/power/max_current` で 5000 になる）。実測 入力電圧 4.96〜5.02V、`get_throttled=0x0`（低電圧履歴なし）。以前のモバイルバッテリー（CIO SMARTCOBY Pro SLIM 35W、5V 時 3A 上限）では 4.77〜4.90V・低電圧フラグが発生していた
 - 低負荷設定（カメラ 15fps・推論 5Hz・テレメトリ 5Hz・LiDAR 360 点）時の参考値: dashboard CPU 18.4〜21.1%、camera_node 約18.1%、perception_node 約16.5%、dashboard_node 約16.8%
 
 ## 次回作業

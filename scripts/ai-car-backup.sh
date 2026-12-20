@@ -30,6 +30,7 @@ for f in /etc/udev/rules.d/99-ai-car-*.rules; do
   [ -f "$f" ] && cp -p "$f" "$B/"
 done
 cp -p /boot/firmware/config.txt "$B/" 2>/dev/null || true
+rpi-eeprom-config > "$B/rpi-eeprom-boot.conf" 2>/dev/null || true
 cp -p /boot/firmware/cmdline.txt "$B/" 2>/dev/null || true
 apt list --installed 2>/dev/null > "$B/apt-installed.txt" || true
 tailscale status --json 2>/dev/null > "$B/tailscale.json" || true
