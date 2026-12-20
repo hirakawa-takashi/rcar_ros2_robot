@@ -618,7 +618,7 @@ module imu_mast() {
     bx0 = imu_c[0] - ix / 2;
     hx = imu_c[0] - imu_board[0] / 2 + imu_hdr + 0.6;   // ピンヘッダーの逃げの右端
     wt = imu_z + 1.6 + 0.3;
-    base_z = lipo_roll90 ? lipo_top + lipo_bridge_clr + lipo_bridge_t : sw_top;
+    base_z = imu_right_angle ? lipo_top + lipo_bridge_clr + lipo_bridge_t : sw_top;
     difference() {
         union() {
             translate([x0, y0, base_z - 0.01]) cube([x1 - x0, y1 - y0, imu_z - base_z + 0.01]);
@@ -626,7 +626,7 @@ module imu_mast() {
             translate([x1 - imu_wall - imu_lip, y0, wt - 0.01]) cube([imu_wall + imu_lip, y1 - y0, imu_lip_t]);
         }
         translate([bx0 - 1, imu_c[1] - iy / 2, imu_z]) cube([ix + 1, iy, wt - imu_z]);
-        if (lipo_roll90) {
+        if (imu_right_angle) {
             // L 字ピンに挿したジャンパー線が -X へ水平に出る空間。橋の上から基板の下まで開ける
             translate([x0 - 1, imu_c[1] - iy / 2, base_z - 0.1]) cube([hx - x0 + 1, iy, imu_z - base_z + 0.2]);
         } else {
@@ -707,7 +707,7 @@ module sensor_ghost() {
     z = box_h + lid_t;
     translate([imu_c[0] - imu_board[0] / 2, imu_c[1] - imu_board[1] / 2, imu_z]) {
         color("purple") cube([imu_board[0], imu_board[1], 1.6]);
-        if (lipo_roll90) {
+        if (imu_right_angle) {
             // L 字ピン + ジャンパー線の見込み外形。基板の下 6 mm、-X へ 14 mm
             color("black") translate([-14, 0, -6]) cube([imu_hdr + 14, imu_board[1], 6]);
         } else {
@@ -855,7 +855,7 @@ module cable_ghost() {
     ht = pi_z + pi_stack_h + 4;
     // IMU → Pi の前の GPIO。縦置きリポでは L 字ピンから -X へ水平に出て、リポの左の壁（上端 61 mm）を越えてから Pi の高さへ下がる。
     // 平置きでは下向きピンから台の -X 側の溝へ下がる
-    if (lipo_roll90)
+    if (imu_right_angle)
         color("purple") path([[imu_c[0] - imu_board[0] / 2 - 8, imu_c[1], imu_z - 3], [lipo_x0 - 5, imu_c[1] + 3, imu_z - 4],
                               [pi_cx + pi_board[0] / 2, hy - 6, ht + 2],
                               [pi_cx + 20, hy + 2, ht], [pi_cx - 34, hy + 2, ht]], 2.5);
@@ -1188,6 +1188,8 @@ module cc_ghost(plugs = true) {
 // v2.11.6 から長手方向の軸で 90°回した縦置き。USB 側の空間を 約 8 mm から 約 24 mm に広げる。
 // 平置きに戻すときは lipo_roll90 を false にする（IMU は従来の下向きピンが使える）。
 lipo_roll90 = true;
+// IMU の横向き配線が要るのは、縦置きリポの形だけ。CIO の形では CC スイッチ台の柱に乗る従来の下向きピンのままにする
+imu_right_angle = lipo && lipo_roll90;
 lipo_bat_flat = [47, 170, 31];      // 平置き: 横・長さ・厚さ（商品ページの寸法。届いたら測りなおす）
 lipo_bat = lipo_roll90 ? [lipo_bat_flat[2], lipo_bat_flat[1], lipo_bat_flat[0]] : lipo_bat_flat;
 lipo_clr = 0.4;
@@ -1256,9 +1258,9 @@ module lipo_tray() {
         for (x = [lipo_x0 - 1, lipo_x1 - lipo_wall - lipo_clr]) translate([x, lipo_strap_y[0], lipo_strap_z0]) cube([lipo_wall + lipo_clr + 1, lipo_strap_y[1] - lipo_strap_y[0], lipo_strap_h]);
         // ネジ穴
         for (p = concat(lipo_pads, [[143, 189]])) translate([p[0], p[1], -1]) cylinder(d = mount_hole_d, h = 60);
-        // リポの下のネジの頭: 台を留める 2 本は座ぐり、後ろのバンパーの腕のネジ（[143, 11]）は丸く抜く
+        // リポの下のネジの頭: 台を留める 2 本は座ぐり。後ろのバンパーの腕のネジ（[143, 11]）は、ネジ頭とドライバーが上から通るよう高い壁まで丸く抜く
         for (p = lipo_pads) translate([p[0], p[1], lipo_floor[1] - sw_cb[1] - 0.3]) cylinder(d = sw_cb[0], h = 20);
-        translate([plate_holes[1][0], plate_holes[1][1], -1]) cylinder(d = 10, h = lipo_floor[1] + 2);
+        translate([plate_holes[1][0], plate_holes[1][1], -1]) cylinder(d = 10, h = lipo_wall_h + 2);
         // 床の肉抜き
         translate([lipo_x0 + 8, lipo_y0 + 30, lipo_floor[0] - 1]) cube([lipo_x1 - lipo_x0 - 16, 30, 5]);
     }
@@ -1325,7 +1327,7 @@ echo(box_outer = [box_x, box_y, box_h], interior = [in_x - end_fill, in_y, in_z]
      pi_stack_top_z = pi_z + pi_stack_h,
      pi_stack_front_y = pi_cy + pi_board[1] / 2,
      lidar_head_rear_y = lidar_cy - 35, box_flange_rear_y = flange_y0,
-     imu_board_z = imu_z, imu_holder_top_z = imu_z + 1.6 + 0.3 + imu_lip_t, imu_pins_bottom_z = imu_z - (lipo_roll90 ? 6 : 14), sw_top_z = sw_top,
+     imu_board_z = imu_z, imu_holder_top_z = imu_z + 1.6 + 0.3 + imu_lip_t, imu_pins_bottom_z = imu_z - (imu_right_angle ? 6 : 14), sw_top_z = sw_top,
      imu_to_lidar_core_mm = norm([imu_c[0] - lidar_cx, imu_c[1] - lidar_cy, imu_z - (box_h + lid_t + lidar_tower_h)]),
      lidar_core_bottom_z = box_h + lid_t + lidar_tower_h - lidar_core_below,
      tof_front = tof_c(), tof_rear = [plate_w - tof_c()[0], plate_l - tof_c()[1]],
