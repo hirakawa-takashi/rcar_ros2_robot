@@ -277,7 +277,7 @@ print3d:
       material: PLA / PETG
       orient: 裏を下（STL の向きのまま）
       holds:
-        - Camera Module 3 Wide（基板 25 × 23.9 mm、フラットケーブルの端子を下。四隅の穴に前から M2 × 6 ×4。板の裏に M2 ナットの六角のくぼみ ×4。前の形の板を 22 mm 細くして、右の耳がリポの台に当たらないようにした）
+        - Camera Module 3 Wide（基板 25 × 23.9 mm、フラットケーブルの端子を下。映像は上下逆になるため camera_ros / libcamera の orientation = 180 で回す。四隅の穴に前から M2 × 6 ×4。板の裏に M2 ナットの六角のくぼみ ×4。前の形の板を 22 mm 細くして、右の耳がリポの台に当たらないようにした）
       mount: 裏をふたの前端の面に当て、左右の耳をふたの前端の柱に M3 × 8 ×2
   refs:
     - id: wheels
@@ -627,7 +627,7 @@ nodes:
   - id: camera
     label: camera（camera_ros）
     file: 外部パッケージ camera_ros + Raspberry Pi 版 libcamera
-    role: IMX708 を 960×540 30fps で取り込み JPEG（品質 80）で publish。use_camera で起動（launch 側で respawn）
+    role: IMX708 を 960×540 30fps で取り込み、上下逆の映像を orientation = 180 で正立させて JPEG（品質 80）で publish。use_camera で起動（launch 側で respawn）
     publishes: [/camera/image_raw/compressed]
     subscribes: []
     params: []
