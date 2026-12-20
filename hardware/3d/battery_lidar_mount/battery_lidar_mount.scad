@@ -30,8 +30,8 @@ plate_holes = [[11, 11], [143, 11], [11, 189], [143, 189],
 mount_holes = lipo ? [[11, 189], [9, 110]] : [[11, 189], [143, 189], [9, 110], [145, 110]];  // リポの形では右の 2 つはリポの台が使う
 mount_hole_d = 4.4;
 
-// 天板の上に頭が出ているモーター取付のネジ（図面: 28 x 28 mm の範囲 4 か所、左右の端から 7 mm、前後の端から 38 mm、高さ 3 mm）
-// 上に載る部品（前は箱、後ろ左はラズパイ台）の底にくぼみを付けて逃げる
+// 天板の上に頭が出ているモーター取付のネジ（従来の見込み範囲: 28 x 28 mm が 4 か所、左右の端から 7 mm、前後の端から 38 mm、高さ 3 mm）
+// 上に載る部品（前は箱、後ろ左はラズパイ台）の底にくぼみを付けて逃げる。リポの台は実機差異に備え、図面の穴中心（motor_hole_pts_r）も別途逃がす
 motor_scr_sq = 28;
 motor_scr_h = 3;
 motor_scr_pts = [[7, 38], [plate_w - 7 - motor_scr_sq, 38],
@@ -1221,10 +1221,11 @@ lipo_roll90 = true;
 imu_vertical = lipo && lipo_roll90;
 lipo_bat_flat = [47, 170, 31];      // 平置き: 横・長さ・厚さ（商品ページの寸法。届いたら測りなおす）
 lipo_bat = lipo_roll90 ? [lipo_bat_flat[2], lipo_bat_flat[1], lipo_bat_flat[0]] : lipo_bat_flat;
-lipo_clr = 0.4;
+lipo_clr_x = 0.2;                  // 幅方向の片側のすき間（リポはつぶれるので、硬い壁では締めない）
+lipo_clr_y = 0.4;                  // 長さ方向の片側のすき間
 lipo_wall = 1.6;
-lipo_floor = [4, 11];              // 床の下面・上面（モーターのネジの頭 3 mm・ラズパイ台の腕 3 mm を越え、床の上面は後ろのバンパーの腕 7 mm + M4 の低頭ネジの頭の上）
-lipo_in = [lipo_bat[0] + 2 * lipo_clr, lipo_bat[1] + 2 * lipo_clr];
+lipo_floor = [4, 11];              // 床の下面・上面（ラズパイ台の腕 3 mm を越え、床の上面は後ろのバンパーの腕 7 mm + M4 の低頭ネジの頭の上）
+lipo_in = [lipo_bat[0] + 2 * lipo_clr_x, lipo_bat[1] + 2 * lipo_clr_y];
 lipo_x1 = plate_w - 1.5;           // 右の壁の外側（カバーの壁の内側との間に面ファスナーを通す）
 lipo_x0 = lipo_x1 - lipo_in[0] - 2 * lipo_wall;
 lipo_y0 = 1;                       // 床の後ろの端（縦置きでは低い床だけを後ろまで伸ばす）
@@ -1235,9 +1236,10 @@ lipo_wall_y0 = lipo_y0 + lipo_forward;  // 高い壁・後ろのストッパー�
 lipo_y1 = lipo_wall_y0 + lipo_wall + lipo_in[1];  // 前は開ける（IMU の橋の下へ前から差し込む。カバー前壁まで線を曲げる空間は約 23.5 mm）
 lipo_wall_h = lipo_roll90 ? lipo_floor[1] + lipo_bat[2] + 3 : lipo_floor[1] + 20;
 lipo_top = lipo_floor[1] + lipo_bat[2];
-lipo_bridge_clr = lipo_roll90 ? 2 : 1;       // リポを橋の下へ差し込む縦方向のすき間
+lipo_bridge_clr = lipo_roll90 ? 0.8 : 1;     // リポを橋の下へ差し込む縦方向のすき間
 lipo_bridge_t = 3;
-lipo_mid_bridge_y = [150, 155];   // 縦置きの高い左右の壁をつなぐ中間の橋（リポの上 2 mm を通す）
+lipo_motor_recess_z1 = 8;          // モーターのネジを逃がすくぼみの天井（床の上面 11 mm まで 3 mm 残す）
+lipo_mid_bridge_y = [150, 155];   // 縦置きの高い左右の壁をつなぐ中間の橋
 lipo_bump = [135.5, 151.5, 7.5, 17.5, 182.5];  // バンパーの腕（X 136〜151、Z 3〜7）の逃げ: X0, X1, Z, 後ろの Y, 前の Y
 lipo_strap_y = [117, 133];         // 面ファスナー（幅 16 mm まで）: 左右の壁を切り、床の下（4 mm のすき間）を通してリポの上へ回す
 // 縦置きでは壁が高いので、面ファスナーが通る上端だけを開け、下の壁は残して強度を保つ
@@ -1245,6 +1247,27 @@ lipo_strap_z0 = lipo_roll90 ? lipo_top - 0.2 : -1;
 lipo_strap_h = lipo_roll90 ? lipo_wall_h - lipo_strap_z0 + 1 : lipo_wall_h + 2;
 lipo_pads = [[145, 110], [145, 90]];    // 天板の穴に共締め（90 はラズパイ台の腕の上）
 lipo_tongue = [135, 168, 151, 196];     // 前のバンパーの腕の下（もとの箱のフランジの代わり、Z 0〜3）
+lipo_rear_foot = [lipo_x0 + 0.5, 2, lipo_bump[0] - 0.7, 18];  // 後ろ端の上下のぐらつきを止める足（ラズパイ台の腕の上 3 mm に載る）
+
+// モーターの台を天板に留める M3 x 10 ネジの中心（hardware/3d/drivetrain: X 12 / 36・Y 37 / 67 mm を左右・前後に反転）。
+// 右側はリポの台の下に来る。頭の見込み直径 6 mmに横 0.5 mmのすき間を足して逃がす
+motor_scr_head_d = 6;
+motor_hole_pts_r = [
+    [plate_w - 36, 37], [plate_w - 12, 37],
+    [plate_w - 36, 67], [plate_w - 12, 67],
+    [plate_w - 36, plate_l - 67], [plate_w - 12, plate_l - 67],
+    [plate_w - 36, plate_l - 37], [plate_w - 12, plate_l - 37]
+];
+
+// リポの台専用の深い逃げ。箱・ラズパイ台用の motor_recess() は床に載る部品の厚さ 5 mm 前提なので、
+// 床の下面が 4 mm のこの台では浅すぎる。実機のネジ頭が 3 mm を超えても当たらないよう、床の中（Z 8 mm）まで掘る
+module lipo_motor_recess() {
+    // 従来の見込み範囲に加え、図面の穴の中心に来るネジ頭も逃がす
+    for (p = motor_scr_pts) translate([p[0] - recess_clr, p[1] - recess_clr, -1])
+        cube([motor_scr_sq + 2 * recess_clr, motor_scr_sq + 2 * recess_clr, lipo_motor_recess_z1 + 1]);
+    for (p = motor_hole_pts_r) translate([p[0], p[1], -1])
+        cylinder(d = motor_scr_head_d + 2 * recess_clr, h = lipo_motor_recess_z1 + 1, $fn = 48);
+}
 
 module lipo_tray() {
     bz = lipo_top + lipo_bridge_clr;    // IMU の柱の下の橋の下面
@@ -1275,6 +1298,8 @@ module lipo_tray() {
             // 天板の穴の足
             translate([lipo_pads[0][0], lipo_pads[0][1], 0]) cylinder(d = 10, h = lipo_floor[0] + 0.01);
             translate([lipo_pads[1][0], lipo_pads[1][1], pi_base_t]) cylinder(d = 10, h = lipo_floor[0] - pi_base_t + 0.01);
+            translate([lipo_rear_foot[0], lipo_rear_foot[1], pi_base_t])
+                cube([lipo_rear_foot[2] - lipo_rear_foot[0], lipo_rear_foot[3] - lipo_rear_foot[1], lipo_floor[0] - pi_base_t + 0.01]);
             // 前のバンパーの腕の下の板と、床へのつなぎ
             rrect(lipo_tongue[0], lipo_tongue[1], lipo_tongue[2], lipo_tongue[3], 3, flange_t);
             translate([lipo_tongue[0], lipo_tongue[1], 0]) cube([lipo_tongue[2] - lipo_tongue[0], lipo_y1 - lipo_tongue[1], lipo_floor[1]]);
@@ -1283,22 +1308,20 @@ module lipo_tray() {
         translate([lipo_bump[0], -1, flange_t]) cube([lipo_bump[1] - lipo_bump[0], lipo_bump[3] + 1, lipo_bump[2] - flange_t]);
         translate([lipo_bump[0], -1, -1]) cube([lipo_bump[1] - lipo_bump[0], lipo_bump[3] + 1, lipo_bump[2] + 1]);
         translate([lipo_bump[0], lipo_bump[4], flange_t]) cube([lipo_bump[1] - lipo_bump[0], plate_l, lipo_bump[2] - flange_t]);
-        // モーターのネジの頭（床の下 0.5 mm）
-        motor_recess();
+        // モーターのネジの頭（床の中まで深く逃がす）
+        lipo_motor_recess();
         // 面ファスナーの穴
-        for (x = [lipo_x0 - 1, lipo_x1 - lipo_wall - lipo_clr]) translate([x, lipo_strap_y[0], lipo_strap_z0]) cube([lipo_wall + lipo_clr + 1, lipo_strap_y[1] - lipo_strap_y[0], lipo_strap_h]);
+        for (x = [lipo_x0 - 1, lipo_x1 - lipo_wall - lipo_clr_x]) translate([x, lipo_strap_y[0], lipo_strap_z0]) cube([lipo_wall + lipo_clr_x + 1, lipo_strap_y[1] - lipo_strap_y[0], lipo_strap_h]);
         // ネジ穴
         for (p = concat(lipo_pads, [[143, 189]])) translate([p[0], p[1], -1]) cylinder(d = mount_hole_d, h = 60);
         // リポの下のネジの頭: 台を留める 2 本は座ぐり。後ろのバンパーの腕のネジ（[143, 11]）は、ネジ頭とドライバーが上から通るよう高い壁まで丸く抜く
         for (p = lipo_pads) translate([p[0], p[1], lipo_floor[1] - sw_cb[1] - 0.3]) cylinder(d = sw_cb[0], h = 20);
         translate([plate_holes[1][0], plate_holes[1][1], -1]) cylinder(d = 10, h = lipo_wall_h + 2);
-        // 床の肉抜き
-        translate([lipo_x0 + 8, lipo_y0 + 30, lipo_floor[0] - 1]) cube([lipo_x1 - lipo_x0 - 16, 30, 5]);
     }
 }
 
 module lipo_ghost() {
-    color("royalblue", 0.6) translate([lipo_x0 + lipo_wall + lipo_clr, lipo_wall_y0 + lipo_wall + lipo_clr, lipo_floor[1]]) cube(lipo_bat);
+    color("royalblue", 0.6) translate([lipo_x0 + lipo_wall + lipo_clr_x, lipo_wall_y0 + lipo_wall + lipo_clr_y, lipo_floor[1]]) cube(lipo_bat);
 }
 
 if (part == "box") box();
