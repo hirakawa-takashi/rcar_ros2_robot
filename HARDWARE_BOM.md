@@ -78,7 +78,7 @@ Nav2（地図で行き先へ行く、Level 2）は ros-jazzy-navigation2 を入�
 | 5V（ラズパイ） | リポ 11.1V → XT60 → WAGO A → ヒューズ 5A → スイッチ → WAGO D → DROK 5.2V / 5A → USB-A → Pi 5 USB-C | Raspberry Pi 5（AI HAT+・カメラ・LiDAR・IMU・VL53L1X・エンコーダーの 3V3 はここから） |
 | 12V（モーター） | リポ 11.1V → WAGO A → ヒューズ 7.5A → スイッチ → WAGO F → Motor HAT の電源端子（−は WAGO B） | Motor HAT → M1〜M4 |
 
-> **注意**: 12V はモータードライバー専用で、ラズパイには直接つながない。ラズパイの USB-C には USB-A からつなぐので PD のやりとりはなく、ラズパイは「3 A の電源」と見ている（`usb_max_current_enable=1` で USB 機器に 1.6 A まで流す）。
+> **注意**: 12V はモータードライバー専用で、ラズパイには直接つながない。ラズパイの USB-C には USB-A からつなぐので PD のやりとりはないが、DROK は 5.2V / 5A を出せる。bootloader EEPROM に `PSU_MAX_CURRENT=5000` を設定し、ラズパイには 5A の電源として見せる（`usb_max_current_enable=1` で USB 機器に 1.6 A まで流す）。
 >
 > つなぎ目ごとの端子の形と電圧の図は、ダッシュボードの「プロジェクト説明」→「ハードウェア構成」→「電源の配線（バッテリー）」にある（元は `src/ai_car_web/config/architecture.yaml` の `hardware.power_wiring`）。くわしい配線図（線 ①〜㉔・WAGO A〜F・つなぐ順番とテスターで見る値）は `docs/power/lipo_wiring.html`
 

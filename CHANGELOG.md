@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [2.11.10] - 2026-12-20
+
+- リポ 12V 系から DROK で降圧した 5.2V / 5A 電源は USB-A → USB-C のため PD 通信がなく、ラズパイは既定で 3A の電源と見なしていた。DROK は 5A を出せるため、Raspberry Pi 公式の非 PD 5V/5A 電源向け設定 `PSU_MAX_CURRENT=5000` を bootloader EEPROM に入れる運用に変更。`usb_max_current_enable=1` は従来どおり使う
+- Pi バックアップに `rpi-eeprom-config` の bootloader 設定を残し、この電源設定も後から確かめられるようにする
+- 確認: 修正前は `/proc/device-tree/chosen/power/max_current` が 3000（3A）、`usbpd_power_data_objects` は 0 だけ（PD なし）だった。DROK の仕様は 5.2V / 5A、ラズパイ側ヒューズは 5A。設定反映後は Raspberry Pi の再起動が必要で、再起動後に device tree とダッシュボード表示を確かめる
+
 ## [2.11.9] - 2026-12-20
 
 - 実機で上下逆に付けた Camera Module 3 Wide の映像が逆さまになるため、camera_ros / libcamera の `orientation` を 180°に設定。画像だけを回し、カメラの取付位置や LiDAR との左右の位置関係は変えない
