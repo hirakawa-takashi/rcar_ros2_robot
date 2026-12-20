@@ -41,6 +41,14 @@ module screw_heads() {
 module motor_screw_heads() {
     for (p = motor_scr_pts) translate([p[0], p[1], 0]) cube([motor_scr_sq, motor_scr_sq, motor_scr_h]);
 }
+
+// リポの台の深い逃げを、逃げの形ではなくモーター台の穴の中心から確かめる。
+// 高さ 3 mmまでは箱・ラズパイ台用の図面想定。その上 8 mmまではリポの台だけの余裕分なので、
+// 既存の箱・ラズパイ台を対象にしないよう右側の穴だけに絞る
+module lipo_motor_screw_margin() {
+    for (p = motor_hole_pts_r) translate([p[0], p[1], motor_scr_h])
+        cylinder(d = motor_scr_head_d, h = lipo_motor_recess_z1 - motor_scr_h, $fn = 32);
+}
 """
 
 # 名前: (OpenSCAD の式, 使う形 None=両方 / "cio" / "lipo")
@@ -70,6 +78,7 @@ GHOSTS = {
     "lipo_path": ("hull() { lipo_ghost(); translate([0, 180, 0]) lipo_ghost(); }", "lipo"),
     "heads": ("screw_heads();", None),
     "motor_heads": ("motor_screw_heads();", None),
+    "lipo_motor_margin": ("lipo_motor_screw_margin();", "lipo"),
 }
 
 # わざと重ねている組（順不同）: (重なりの上限 mm3, 理由)。形が変わって上限をこえたら x にする

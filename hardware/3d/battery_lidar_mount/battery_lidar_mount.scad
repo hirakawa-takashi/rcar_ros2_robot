@@ -30,8 +30,8 @@ plate_holes = [[11, 11], [143, 11], [11, 189], [143, 189],
 mount_holes = lipo ? [[11, 189], [9, 110]] : [[11, 189], [143, 189], [9, 110], [145, 110]];  // リポの形では右の 2 つはリポの台が使う
 mount_hole_d = 4.4;
 
-// 天板の上に頭が出ているモーター取付のネジ（図面: 28 x 28 mm の範囲 4 か所、左右の端から 7 mm、前後の端から 38 mm、高さ 3 mm）
-// 上に載る部品（前は箱、後ろ左はラズパイ台）の底にくぼみを付けて逃げる
+// 天板の上に頭が出ているモーター取付のネジ（従来の見込み範囲: 28 x 28 mm が 4 か所、左右の端から 7 mm、前後の端から 38 mm、高さ 3 mm）
+// 上に載る部品（前は箱、後ろ左はラズパイ台）の底にくぼみを付けて逃げる。リポの台は実機差異に備え、図面の穴中心（motor_hole_pts_r）も別途逃がす
 motor_scr_sq = 28;
 motor_scr_h = 3;
 motor_scr_pts = [[7, 38], [plate_w - 7 - motor_scr_sq, 38],
@@ -1249,11 +1249,24 @@ lipo_pads = [[145, 110], [145, 90]];    // 天板の穴に共締め（90 はラ�
 lipo_tongue = [135, 168, 151, 196];     // 前のバンパーの腕の下（もとの箱のフランジの代わり、Z 0〜3）
 lipo_rear_foot = [lipo_x0 + 0.5, 2, lipo_bump[0] - 0.7, 18];  // 後ろ端の上下のぐらつきを止める足（ラズパイ台の腕の上 3 mm に載る）
 
+// モーターの台を天板に留める M3 x 10 ネジの中心（hardware/3d/drivetrain: X 12 / 36・Y 37 / 67 mm を左右・前後に反転）。
+// 右側はリポの台の下に来る。頭の見込み直径 6 mmに横 0.5 mmのすき間を足して逃がす
+motor_scr_head_d = 6;
+motor_hole_pts_r = [
+    [plate_w - 36, 37], [plate_w - 12, 37],
+    [plate_w - 36, 67], [plate_w - 12, 67],
+    [plate_w - 36, plate_l - 67], [plate_w - 12, plate_l - 67],
+    [plate_w - 36, plate_l - 37], [plate_w - 12, plate_l - 37]
+];
+
 // リポの台専用の深い逃げ。箱・ラズパイ台用の motor_recess() は床に載る部品の厚さ 5 mm 前提なので、
 // 床の下面が 4 mm のこの台では浅すぎる。実機のネジ頭が 3 mm を超えても当たらないよう、床の中（Z 8 mm）まで掘る
 module lipo_motor_recess() {
+    // 従来の見込み範囲に加え、図面の穴の中心に来るネジ頭も逃がす
     for (p = motor_scr_pts) translate([p[0] - recess_clr, p[1] - recess_clr, -1])
         cube([motor_scr_sq + 2 * recess_clr, motor_scr_sq + 2 * recess_clr, lipo_motor_recess_z1 + 1]);
+    for (p = motor_hole_pts_r) translate([p[0], p[1], -1])
+        cylinder(d = motor_scr_head_d + 2 * recess_clr, h = lipo_motor_recess_z1 + 1, $fn = 48);
 }
 
 module lipo_tray() {
