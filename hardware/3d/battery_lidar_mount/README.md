@@ -173,7 +173,7 @@
 
 ## ぶつかりの確かめ（自動）
 
-STL を作り直したら、リポジトリの一番上で次を 1 回実行する（OpenSCAD 2026.11-RC1 で確かめた。stable 2021.01 ではこのソースを読めないことがあるので、2026.11-RC1 以降を使う。8 コアで約 3 分）。
+STL を作り直したら、リポジトリの一番上で次を 1 回実行する（OpenSCAD 2021.01 以上、8 コアで約 3 分）。
 
 ```bash
 python3 hardware/3d/check_interference.py --power lipo # リポの形だけ
@@ -207,7 +207,7 @@ python3 hardware/3d/check_interference.py              # リポと前の形（ci
 - `cov_hook_lip`、`cov_hook_root`: カバーのフックの掛かり（深さ）と、たわむ長さ（きつい・ゆるいときに変える）
 - `cov_chg`: カバーの右側面の充電口の位置と大きさ（前のバッテリーの USB-C 用。リポでは使わない穴）
 
-STL の再生成（OpenSCAD 2026.11-RC1 以降。リポの形・最終版。CIO の形の `box` / `lid` / `cam_mount` / `cc_holder` / `cc_spacer` は v2.10.7 で削除したが、`-D 'power="cio"'` を足せば同じソースから出せる）:
+STL の再生成（OpenSCAD 2021.01 以上。リポの形・最終版。CIO の形の `box` / `lid` / `cam_mount` / `cc_holder` / `cc_spacer` は v2.10.7 で削除したが、`-D 'power="cio"'` を足せば同じソースから出せる）:
 
 ```
 openscad -D 'part="lipo_tray"' -D 'power="lipo"' -o lipo_tray.stl battery_lidar_mount.scad
