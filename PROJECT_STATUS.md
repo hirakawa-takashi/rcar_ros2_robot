@@ -1,9 +1,10 @@
 # PROJECT_STATUS.md
 
 ## 最終更新
-- バージョン: 2.11.6（2026-12-20）
+- バージョン: 2.11.7（2026-12-20）
 - 更新日: 2026-12-20
-- 更新概要: リポバッテリーを長手軸で 90°回した縦置きの台に再設計し、Pi の USB 側の隙間を約 8 mm から約 24 mm に広げた（v2.11.6）。これまでの変更の中身は CHANGELOG.md
+- 更新概要: 縦置きリポの IMU（GY-BNO055）を基板垂直・まっすぐピン横向き配線に変更し、BNO055 の axis remap・TF・3D プリント説明を更新した（v2.11.7）。これまでの変更の中身は CHANGELOG.md
+- 2026-12-20（v2.11.7）: 縦置きリポの IMU を、基板の長辺 20 mm を前後・短辺 12 mm を上下にした垂直置きに変更。ピン列を上の長辺にし、装着済みのまっすぐなピンを -X（Pi 側）へ水平に出す。L字ピンは不要になり、axis remap・補正ファイル名・URDF・`lipo_tray.stl`・概念図・BOM・3D プリント説明を更新
 - 2026-12-20（v2.11.6）: リポを 31×170×47 mm の縦置きにする `lipo_tray` に再設計。USB 側の隙間は約 24 mm、IMU は位置・向きを変えず L字ピン＋横向きジャンパー線にする。STL・ゴースト・配線図・BOM・3D プリント説明を更新
 - 2026-12-15（v2.11.5）: APIキー保存時に前後の空白を取り、全角文字は保存せず、読み取り専用の GET で使えるか確かめる。正しければ「操作をもう一度押してください」、まちがいならすぐ 401 を出す。前の 401 表示が残ったままに見える問題を修正
 - 2026-12-15（v2.11.4）: 地図をえらぶ画面で API トークンが無い・まちがいのとき、エラー文に加えて「APIキーを入れる」ボタンを出す。押すと手動操作カードの APIキー入力へ移動して入力状態にする。`?token=` で開いたときは保存後に URL から token を消す。入力欄では a / d / 矢印キーをロボット操作に使わない
@@ -105,7 +106,7 @@
   - Level 2 自律走行（Nav2）: `nav2.launch.py`（`use_nav2` 既定 true、SLAM が active になる 40 秒後に起動）で `controller_server`（Regulated Pure Pursuit、0.15 m/s・旋回 0.6 rad/s）・`planner_server`（NavFn）・`behavior_server`（回る・下がる・待つ）・`bt_navigator` を `lifecycle_manager_navigation` が active にする。地図と自己位置は slam_toolbox。ダッシュボードの「地図と自己位置（SLAM）」で地図をクリックすると、`POST /api/nav` → `/nav_goal` → `autonomy_node` が `compute_path_to_pose` で道を考え、緑の線で出す（車は動かない）。「ここへ行く」で運転モードを自動にし、`navigate_to_pose` で向かう。Nav2 の速度は `/cmd_vel_nav` に出し、`autonomy_node` が AUTO のあいだだけ `/cmd_vel_auto` へ中継するので、`drive_mode_node` の 360° の見張り・段差の止めはそのまま効く。段差から離れる動きは行き先より先。着いた・行けない・やめたら止まって待ち、AUTO を抜ける（手動・停止）か 5 秒たっても自動に入らないと行き先をやめる
   - 運転モード UI: 手動操作カード上部にモードバッジ（手動 / 自動 / 停止）と 3 ボタン（`POST /api/drive_mode`）、拒否理由表示。自律走行カードに行動・各方向距離・自動指令・`/cmd_vel` 出力を表示
   - Subscribe: `/scan`、`/imu/data`、`/imu/mag`、`/imu/mag_status`、`/odom`、`/system_status`、`/camera/image_raw/compressed`、`/obstacle_status`、`/joy_cmd`、`/drive_mode`、`/autonomy_status`、`/cliff_status`、`/map`、`/pose`
-  - `imu_node`: GY-BNO055（I2C バス1、アドレス0x29）を読み取り、`/imu/data`（sensor_msgs/Imu）を20Hzでpublish。パラメータは `i2c_bus` / `i2c_address` / `frame_id` / `imu_topic` / `publish_rate` / `axis_map_config` / `axis_map_sign`（BNO055 の軸の割り当て。USB スイッチの受けの上の台では基板が x 左・y 後ろなので `0x21` / `0x04` で imu_link にそろえる）・`operation_mode`（既定 `0x07` AMG。3 つのセンサーの生の値を読み、向きは imu_node がジャイロ＋加速度の Mahony フィルターで計算する（`filter_gain`、yaw は起動時からの相対）。磁気は `/imu/mag`（sensor_msgs/MagneticField）に出し、ダッシュボードの IMU のカードに x / y / z・強さ・向きを出す。`0x08` IMU は磁気が止まる。車の上は磁気の乱れが大きく NDOF では補正が進まない）。補正が 3 になったら補正値を `calibration_file`（`~/.ros/bno055_calibration.json`）に保存し、次につないだとき書きもどす
+  - `imu_node`: GY-BNO055（I2C バス1、アドレス0x29）を読み取り、`/imu/data`（sensor_msgs/Imu）を20Hzでpublish。パラメータは `i2c_bus` / `i2c_address` / `frame_id` / `imu_topic` / `publish_rate` / `axis_map_config` / `axis_map_sign`（BNO055 の軸の割り当て。縦置きリポの垂直 IMU では基板が x 上・y 後ろ・z 右なので `0x09` / `0x06` で imu_link にそろえる。組立後に実機で符号確認）・`operation_mode`（既定 `0x07` AMG。3 つのセンサーの生の値を読み、向きは imu_node がジャイロ＋加速度の Mahony フィルターで計算する（`filter_gain`、yaw は起動時からの相対）。磁気は `/imu/mag`（sensor_msgs/MagneticField）に出し、ダッシュボードの IMU のカードに x / y / z・強さ・向きを出す。`0x08` IMU は磁気が止まる。車の上は磁気の乱れが大きく NDOF では補正が進まない）。補正が 3 になったら補正値を `calibration_file`（垂直 IMU は `~/.ros/bno055_calibration_vertical.json`）に保存し、次につないだとき書きもどす
   - REST / WebSocket: 操作・状態・地図・パトロール・バックアップ・スタックちゃんなどの API 一覧は、ダッシュボードの「プロジェクト説明」→「Web API」（`/api/architecture`）に実装どおりに出る。WebSocket `/ws` はテレメトリ配信
   - カメラカード: MJPEG 映像と受信フレーム数・最終受信時刻を表示（未受信時は待機表示）
   - LiDAR カード: `/scan` の360度スキャンを上面視の点群マップ（Canvas、最大720点（`scan_max_points`）、表示範囲は 3 m で固定、3 m より遠い点は描かない）として描画。「見え方」の行に、3 秒の平均で返る点の割合といちばん遠い点（例: 79%・3.8 m）を出す。65% より少ないか 2.5 m より遠くが 1 点も見えないと、赤で「レンズをふいて」（v1.24.0 のよごれチェック）。カード順は カメラ → LiDAR → CPU → AI HAT+ で、カメラと LiDAR は横幅 2 列分（狭い画面では 1 列）
