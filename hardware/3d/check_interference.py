@@ -37,6 +37,10 @@ module screw_heads() {
     for (p = cc) translate([p[0], p[1], sw_floor[1] - sw_cb[1]]) cylinder(d = m4[0], h = m4[1]);
     if (lipo) for (p = lipo_pads) translate([p[0], p[1], lipo_floor[1] - sw_cb[1] - 0.3]) cylinder(d = m4[0], h = m4[1]);
 }
+
+module motor_screw_heads() {
+    for (p = motor_scr_pts) translate([p[0], p[1], 0]) cube([motor_scr_sq, motor_scr_sq, motor_scr_h]);
+}
 """
 
 # 名前: (OpenSCAD の式, 使う形 None=両方 / "cio" / "lipo")
@@ -65,6 +69,7 @@ GHOSTS = {
     # リポを前から差し込む通り道（前へ 180 mm 引き出すまで）
     "lipo_path": ("hull() { lipo_ghost(); translate([0, 180, 0]) lipo_ghost(); }", "lipo"),
     "heads": ("screw_heads();", None),
+    "motor_heads": ("motor_screw_heads();", None),
 }
 
 # わざと重ねている組（順不同）: (重なりの上限 mm3, 理由)。形が変わって上限をこえたら x にする
