@@ -3,7 +3,7 @@
 // 天板の穴位置は Y 方向に対称なので、前後どちら向きでも同じ穴に合う。
 //
 // 出力（リポの形・最終版）:
-//       openscad -D 'part="lipo_tray"' -D 'power="lipo"' -o lipo_tray.stl battery_lidar_mount.scad（リポの台 + IMU の台）
+//       openscad -D 'part="lipo_tray"' -D 'power="lipo"' -o lipo_tray.stl battery_lidar_mount.scad（リポの台 + IMU の縦置きの台）
 //       openscad -D 'part="box"' -D 'power="lipo"' -o box_lipo.stl battery_lidar_mount.scad（電源箱。中は DROK・ヒューズ・WAGO、左の端の壁に電源スイッチ 2 個）
 //       openscad -D 'part="lid"' -D 'power="lipo"' -o lid_lipo.stl battery_lidar_mount.scad（ふた + C1 の柱）
 //       openscad -D 'part="cam_mount"' -D 'power="lipo"' -o cam_mount_lipo.stl battery_lidar_mount.scad（カメラの板。裏を下にした向き）
@@ -196,13 +196,22 @@ pi_pts = [for (dx = [0, pi_hole_dx], dy = [0, pi_hole_dy])
 
 // ---- IMU（GY-BNO055）: リポの形では lipo_tray の橋の上の台（右うしろ）。LiDAR のモーターの磁気から離す ----
 // 前はふたの上・LiDAR のヘッドの約 10 mm 下で、LiDAR が回ると磁気が ±25 µT ゆれた。ここはヘッドの中心から約 13 cm
-imu_board = [12, 20];     // 長辺を Y（前後）、ピンヘッダーは -X 側（Pi 側）の長辺
-imu_c = [143, 40];        // 基板の中心（もとの USB スイッチの受けの上の棚の Y 14〜66 の真ん中寄り。位置・向きは前の形と同じで TF は変えない）
-imu_z = 70;               // 基板の下面。位置・向きは前の形と同じで TF は変えない（縦置きでは L 字ピンを橋の上の水平な空間へ、平置きでは下向きピン 14 mm を台の溝へ逃がす）
+imu_board = [12, 20];     // 実寸。縦置きリポでは長辺を Y（前後）に保ち、短辺 12 mm を Z（上下）に立てる
+imu_c = [143, 40];        // 基板の中心（XY は前の形と同じ）
+imu_z = 70;               // 縦置きでは基板の高さ方向の中心、平置きでは基板の下面
 imu_wall = 1.6;
-imu_hdr = 2.56;           // 基板の下のピンヘッダーの列（-X 側の長辺に沿って全長）の幅。台はこの分を受けずに外へ出す
-imu_lip = 3;              // 閉じた長辺（+X 側）の壁から内側へ出して、基板の縁を上から押さえる出っ張りの幅
+imu_hdr = 2.56;           // ピンヘッダーの列（長辺に沿って全長）の幅。台はこの分を受けずに外へ出す
+imu_lip = 3;              // 平置き用: 閉じた長辺（+X 側）の壁から内側へ出して、基板の縁を上から押さえる出っ張りの幅
 imu_lip_t = 3;            // 出っ張りの厚さ
+// 縦置きリポ用: 基板は X 厚さ 1.6 mm・Y 20 mm・Z 12 mm。ピン列は上の長辺に来て、まっすぐなピンは -X（Pi 側）へ水平に出る
+imu_board_t = 1.6;        // 基板自体の厚さ。BNO055 の SiP（高さ 1.1 mm）をふくむ実効厚は約 3 mm
+imu_v_slot_t = 3.4;       // 縦置きの溝の厚さ（基板 + 部品 + すき間）
+imu_v_clr = 0.3;
+imu_v_end = 1.8;          // 前後の端を握る壁
+imu_v_side = 5.5;         // 基板中心から枠の左右の端まで
+imu_v_z0 = imu_z - imu_board[0] / 2;  // 64 mm。橋の上面 63 mm の 1 mm 上
+imu_v_z1 = imu_z + imu_board[0] / 2;  // 76 mm。カバーの裏 80 mm まで 4 mm
+imu_v_frame_z1 = imu_v_z1 + 1;
 
 
 // ---- 前後バンパー + 落下防止センサー（VL53L1X、下向き）----
@@ -605,9 +614,8 @@ module pi_base() {
     }
 }
 
-// リポの形ではリポの台の橋の上に立てる IMU の台（lipo_tray といっしょに印刷）。基板はピンを下にして -X 側（ピンヘッダーの側）から横に差しこみ、
-// +X 側の縁をつめの下に入れる。縦置きリポでは高さを増やせないため、IMU には L 字ピンヘッダー（または横へ出す配線）を使い、
-// ジャンパー線は -X 側へ水平に出す。平置きリポの形では、従来どおり下向きピンとジャンパー線が -X 側の溝に下がる
+// 平置きリポ・CIO の形で使う IMU の台。基板はピンを下にして -X 側（ピンヘッダーの側）から横に差しこみ、
+// +X 側の縁をつめの下に入れる。下向きピンとジャンパー線は -X 側の溝に下がる
 module imu_mast() {
     ix = imu_board[0] + 0.6;
     iy = imu_board[1] + 0.6;
@@ -618,7 +626,7 @@ module imu_mast() {
     bx0 = imu_c[0] - ix / 2;
     hx = imu_c[0] - imu_board[0] / 2 + imu_hdr + 0.6;   // ピンヘッダーの逃げの右端
     wt = imu_z + 1.6 + 0.3;
-    base_z = imu_right_angle ? lipo_top + lipo_bridge_clr + lipo_bridge_t : sw_top;
+    base_z = sw_top;
     difference() {
         union() {
             translate([x0, y0, base_z - 0.01]) cube([x1 - x0, y1 - y0, imu_z - base_z + 0.01]);
@@ -626,12 +634,30 @@ module imu_mast() {
             translate([x1 - imu_wall - imu_lip, y0, wt - 0.01]) cube([imu_wall + imu_lip, y1 - y0, imu_lip_t]);
         }
         translate([bx0 - 1, imu_c[1] - iy / 2, imu_z]) cube([ix + 1, iy, wt - imu_z]);
-        if (imu_right_angle) {
-            // L 字ピンに挿したジャンパー線が -X へ水平に出る空間。橋の上から基板の下まで開ける
-            translate([x0 - 1, imu_c[1] - iy / 2, base_z - 0.1]) cube([hx - x0 + 1, iy, imu_z - base_z + 0.2]);
-        } else {
-            translate([x0 - 1, imu_c[1] - iy / 2, sw_top - 0.1]) cube([hx - x0 + 1, iy, imu_z - sw_top + 0.2]);
-        }
+        translate([x0 - 1, imu_c[1] - iy / 2, sw_top - 0.1]) cube([hx - x0 + 1, iy, imu_z - sw_top + 0.2]);
+    }
+}
+
+// 縦置きリポ用の IMU の台。橋の上に立てた溝へ基板を上から入れ、前後の端と +X の面で位置を決める。
+// ピン列は上の長辺、ピンとジャンパー線は -X 側の開口へ水平に出す。上へ抜けないよう薄い両面テープで 1 点留める
+module imu_vertical_mast() {
+    sx = imu_v_slot_t;
+    sy = imu_board[1] + 2 * imu_v_clr;
+    x0 = imu_c[0] - sx / 2;
+    x1 = imu_c[0] + sx / 2;
+    y0 = imu_c[1] - sy / 2;
+    y1 = imu_c[1] + sy / 2;
+    fx0 = imu_c[0] - imu_v_side;
+    fx1 = imu_c[0] + imu_v_side;
+    fy0 = y0 - imu_v_end;
+    fy1 = y1 + imu_v_end;
+    base_z = lipo_top + lipo_bridge_clr + lipo_bridge_t;
+    difference() {
+        translate([fx0, fy0, base_z - 0.01]) cube([fx1 - fx0, fy1 - fy0, imu_v_frame_z1 - base_z + 0.01]);
+        // 基板の溝（上開き。下 1 mm は橋の上の受け）
+        translate([x0, y0, imu_v_z0]) cube([sx, sy, imu_v_frame_z1 - imu_v_z0 + 1]);
+        // ピンとジャンパー線が -X へ出る開口。前後の端は残して基板を握る
+        translate([fx0 - 1, fy0 - 1, imu_z - 2]) cube([x0 - fx0 + 1.2, fy1 - fy0 + 2, imu_v_frame_z1 - imu_z + 3]);
     }
 }
 
@@ -705,12 +731,15 @@ module pi_ghost() {
 
 module sensor_ghost() {
     z = box_h + lid_t;
-    translate([imu_c[0] - imu_board[0] / 2, imu_c[1] - imu_board[1] / 2, imu_z]) {
-        color("purple") cube([imu_board[0], imu_board[1], 1.6]);
-        if (imu_right_angle) {
-            // L 字ピン + ジャンパー線の見込み外形。基板の下 6 mm、-X へ 14 mm
-            color("black") translate([-14, 0, -6]) cube([imu_hdr + 14, imu_board[1], 6]);
-        } else {
+    if (imu_vertical) {
+        translate([imu_c[0] - 1.5, imu_c[1] - imu_board[1] / 2, imu_v_z0]) {
+            color("purple") cube([3, imu_board[1], imu_board[0]]);  // 基板 + SiP の実効厚
+            // 上の長辺から -X へ水平に出るピン + ジャンパー線の見込み外形（-X へ 14 mm、高さ 6 mm）
+            color("black") translate([-14, 0, imu_board[0] - 6]) cube([3 + 14, imu_board[1], 6]);
+        }
+    } else {
+        translate([imu_c[0] - imu_board[0] / 2, imu_c[1] - imu_board[1] / 2, imu_z]) {
+            color("purple") cube([imu_board[0], imu_board[1], 1.6]);
             color("black") translate([0, 0, -14]) cube([imu_hdr, imu_board[1], 14]);
         }
     }
@@ -853,10 +882,10 @@ module cable_ghost() {
     // IMU / 前後の VL53L1X → GPIO ヘッダー（前端）
     hy = pi_cy + pi_board[1] / 2 - 3.5;
     ht = pi_z + pi_stack_h + 4;
-    // IMU → Pi の前の GPIO。縦置きリポでは L 字ピンから -X へ水平に出て、リポの左の壁（上端 61 mm）を越えてから Pi の高さへ下がる。
+    // IMU → Pi の前の GPIO。縦置きリポでは上の長辺のピンから -X へ水平に出て、リポの左の壁（上端 61 mm）を越えてから Pi の高さへ下がる。
     // 平置きでは下向きピンから台の -X 側の溝へ下がる
-    if (imu_right_angle)
-        color("purple") path([[imu_c[0] - imu_board[0] / 2 - 8, imu_c[1], imu_z - 3], [lipo_x0 - 5, imu_c[1] + 3, imu_z - 4],
+    if (imu_vertical)
+        color("purple") path([[imu_c[0] - 14, imu_c[1], imu_v_z1 - 3], [lipo_x0 - 5, imu_c[1] + 3, imu_v_z1 - 4],
                               [pi_cx + pi_board[0] / 2, hy - 6, ht + 2],
                               [pi_cx + 20, hy + 2, ht], [pi_cx - 34, hy + 2, ht]], 2.5);
     else
@@ -1188,8 +1217,8 @@ module cc_ghost(plugs = true) {
 // v2.11.6 から長手方向の軸で 90°回した縦置き。USB 側の空間を 約 8 mm から 約 24 mm に広げる。
 // 平置きに戻すときは lipo_roll90 を false にする（IMU は従来の下向きピンが使える）。
 lipo_roll90 = true;
-// IMU の横向き配線が要るのは、縦置きリポの形だけ。CIO の形では CC スイッチ台の柱に乗る従来の下向きピンのままにする
-imu_right_angle = lipo && lipo_roll90;
+// 縦置きリポでは IMU 基板を垂直に立て、ピンを横へ出す。CIO と平置きリポでは従来の横向き基板・下向きピンのままにする
+imu_vertical = lipo && lipo_roll90;
 lipo_bat_flat = [47, 170, 31];      // 平置き: 横・長さ・厚さ（商品ページの寸法。届いたら測りなおす）
 lipo_bat = lipo_roll90 ? [lipo_bat_flat[2], lipo_bat_flat[1], lipo_bat_flat[0]] : lipo_bat_flat;
 lipo_clr = 0.4;
@@ -1221,8 +1250,10 @@ module lipo_tray() {
     bz = lipo_top + lipo_bridge_clr;    // IMU の柱の下の橋の下面
     bt = lipo_bridge_t;
     iy = imu_board[1] + 0.6;
-    my0 = imu_c[1] - iy / 2 - imu_wall;
-    my1 = imu_c[1] + iy / 2 + imu_wall;
+    my0 = imu_vertical ? imu_c[1] - (imu_board[1] + 2 * imu_v_clr) / 2 - imu_v_end
+                       : imu_c[1] - iy / 2 - imu_wall;
+    my1 = imu_vertical ? imu_c[1] + (imu_board[1] + 2 * imu_v_clr) / 2 + imu_v_end
+                       : imu_c[1] + iy / 2 + imu_wall;
     mx0 = sw_x0 - sw_clr - sw_wall;
     difference() {
         union() {
@@ -1240,7 +1271,7 @@ module lipo_tray() {
                 translate([lipo_x0, lipo_mid_bridge_y[0], bz]) cube([lipo_x1 - lipo_x0, lipo_mid_bridge_y[1] - lipo_mid_bridge_y[0], bt]);
             if (!lipo_roll90)
                 translate([mx0, my0, bz + bt - 0.01]) cube([lipo_x1 - lipo_wall - mx0, my1 - my0, sw_top - bz - bt + 0.02]);
-            imu_mast();
+            if (imu_vertical) imu_vertical_mast(); else imu_mast();
             // 天板の穴の足
             translate([lipo_pads[0][0], lipo_pads[0][1], 0]) cylinder(d = 10, h = lipo_floor[0] + 0.01);
             translate([lipo_pads[1][0], lipo_pads[1][1], pi_base_t]) cylinder(d = 10, h = lipo_floor[0] - pi_base_t + 0.01);
@@ -1327,7 +1358,8 @@ echo(box_outer = [box_x, box_y, box_h], interior = [in_x - end_fill, in_y, in_z]
      pi_stack_top_z = pi_z + pi_stack_h,
      pi_stack_front_y = pi_cy + pi_board[1] / 2,
      lidar_head_rear_y = lidar_cy - 35, box_flange_rear_y = flange_y0,
-     imu_board_z = imu_z, imu_holder_top_z = imu_z + 1.6 + 0.3 + imu_lip_t, imu_pins_bottom_z = imu_z - (imu_right_angle ? 6 : 14), sw_top_z = sw_top,
+     imu_board_z = imu_z, imu_holder_top_z = imu_vertical ? imu_v_frame_z1 : imu_z + 1.6 + 0.3 + imu_lip_t,
+     imu_pins_bottom_z = imu_vertical ? imu_v_z1 - 6 : imu_z - 14, sw_top_z = sw_top,
      imu_to_lidar_core_mm = norm([imu_c[0] - lidar_cx, imu_c[1] - lidar_cy, imu_z - (box_h + lid_t + lidar_tower_h)]),
      lidar_core_bottom_z = box_h + lid_t + lidar_tower_h - lidar_core_below,
      tof_front = tof_c(), tof_rear = [plate_w - tof_c()[0], plate_l - tof_c()[1]],
