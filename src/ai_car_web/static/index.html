@@ -639,7 +639,7 @@
         <tr><td class="k">磁気の向き [deg]</td><td class="v" id="i_mhead">-</td></tr>
         <tr><td class="k">磁気のゆれ [µT]</td><td class="v" id="i_mspread">-</td></tr>
         <tr><td class="k">磁気の補正</td><td class="v"><span id="i_mcal">-</span> <button id="i_mcal_btn">補正</button></td></tr>
-        <tr><td colspan="2" class="note" id="i_mcal_msg" style="margin:0;padding:2px 0 0"></td></tr>
+        <tr><td colspan="2" class="note" id="i_mcal_msg" style="margin:0;padding:2px 0 0">３０秒以内に車を1回転回してください。</td></tr>
       </table>
     </div>
 
@@ -2596,12 +2596,13 @@ function renderMagStatus(s) {
     ? `記録中 あと ${fmt(s.remaining_s, 0)} 秒・${s.turned_deg}° まわった`
     : (s.calibrated ? `済（${s.calibrated_at}）` : '未補正');
   cal.title = alive ? (s.result || '') : '';
-  // 結果と失敗理由はホバーでなくカード上にも常に表示する（回すか足りないかが画面で分かるように）
-  document.getElementById('i_mcal_msg').textContent = alive && s.result ? s.result : '';
+  // 結果と失敗理由はホバーでなくカード上にも常に表示する。結果がないときは
+  // 「３０秒以内に車を1回転回してください。」を常に表示し、対応方法が画面で分かるようにする
+  document.getElementById('i_mcal_msg').textContent = alive && s.result ? s.result : (alive ? '３０秒以内に車を1回転回してください。' : '');
   document.getElementById('i_mcal_btn').disabled = !alive || s.recording;
 }
 document.getElementById('i_mcal_btn').addEventListener('click', () => {
-  if (!confirm('磁気の補正をします。車を床に置いて、30 秒のあいだにゆっくり 1〜2 回まわしてください（手でも、ゲームパッドの旋回でも）。始めますか？')) return;
+  if (!confirm('磁気の補正をします。３０秒以内に車を1回転回してください（手でも、ゲームパッドの旋回でも）。始めますか？')) return;
   apiPost('/api/imu/mag_calibrate').then(r => r && r.json()).then(j => {
     if (j && !j.ok) alert(j.reason);
   }).catch(() => {});
