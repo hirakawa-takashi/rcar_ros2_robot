@@ -28,6 +28,9 @@
   td.v { text-align: right; font-variant-numeric: tabular-nums; }
   td.v.wrap { white-space: normal; overflow-wrap: anywhere; }
   td.v.wrap .badge, td.v.wrap .nw { white-space: nowrap; }
+  /* IMU カード: 画面幅が狭いときも表の文字を … で切らずに折り返して全文見せる */
+  #card_imu td { white-space: normal; overflow-wrap: anywhere; }
+  #card_imu td .badge { white-space: nowrap; }
   .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   button { background: #2a3340; color: #e8eaed; border: 1px solid #3a4657;
            border-radius: 6px; padding: 14px 0; font-size: 15px; cursor: pointer; }
@@ -623,7 +626,7 @@
       <div class="cores" id="h_info" style="grid-template-columns: repeat(3, 1fr)"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="card_imu">
       <h2>IMU (/imu/data) <span class="badge" id="i_link">-</span></h2>
       <table>
         <tr><td class="k">roll [deg]</td><td class="v" id="i_roll">-</td></tr>
@@ -636,6 +639,7 @@
         <tr><td class="k">磁気の向き [deg]</td><td class="v" id="i_mhead">-</td></tr>
         <tr><td class="k">磁気のゆれ [µT]</td><td class="v" id="i_mspread">-</td></tr>
         <tr><td class="k">磁気の補正</td><td class="v"><span id="i_mcal">-</span> <button id="i_mcal_btn">補正</button></td></tr>
+        <tr><td colspan="2" class="note" id="i_mcal_msg" style="margin:0;padding:2px 0 0"></td></tr>
       </table>
     </div>
 
@@ -2592,6 +2596,8 @@ function renderMagStatus(s) {
     ? `記録中 あと ${fmt(s.remaining_s, 0)} 秒・${s.turned_deg}° まわった`
     : (s.calibrated ? `済（${s.calibrated_at}）` : '未補正');
   cal.title = alive ? (s.result || '') : '';
+  // 結果と失敗理由はホバーでなくカード上にも常に表示する（回すか足りないかが画面で分かるように）
+  document.getElementById('i_mcal_msg').textContent = alive && s.result ? s.result : '';
   document.getElementById('i_mcal_btn').disabled = !alive || s.recording;
 }
 document.getElementById('i_mcal_btn').addEventListener('click', () => {
