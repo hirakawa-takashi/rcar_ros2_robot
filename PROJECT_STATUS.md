@@ -1,9 +1,10 @@
 # PROJECT_STATUS.md
 
 ## 最終更新
-- バージョン: 2.11.15（2026-12-22）
+- バージョン: 2.11.16（2026-12-22）
 - 更新日: 2026-12-22
-- 更新概要: 「3D プリント」タブのギャラリー画像（6 枚）を v2.11.13 の高さ上げに合わせて描き直し（v2.11.15）。これまでの変更の中身は CHANGELOG.md
+- 更新概要: LiDAR の上面の切り欠きを丸（Ø55 mm・約 2 mm の隙間）に変え、取付柱を 23 mm に下げた（v2.11.16）。これまでの変更の中身は CHANGELOG.md
+- 2026-12-22（v2.11.16）: LiDAR の上面の切り欠きを丸 Ø55 mm（ヘッドのまわりに約 2 mm の隙間）に、柱を 25 → 23 mm に変更。`cover.stl` / `lid_lipo.stl` / `cover_asm.stl` を再生成、ギャラリー画像 6 枚を描き直し
 - 2026-12-22（v2.11.15）: ギャラリー画像 assembly_lipo / top_lipo / side_lipo / cover_assembly / cover_right / cover_rear を再レンダリング
 - 2026-12-22（v2.11.14）: architecture.yaml の print3d の文（概要・カバー・ふた・プリンター欄）を v2.11.13 の寸法に更新
 - 2026-12-22（v2.11.13）: 上面カバーを 10 mm 高く、LiDAR 柱 25 mm、カメラの切り欠き 47 mm まで、LiDAR の抜き 57 mm 角に。`cover.stl` / `lid_lipo.stl` / `cover_asm.stl` を再生成
