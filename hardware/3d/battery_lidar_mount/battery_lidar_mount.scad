@@ -250,7 +250,8 @@ tof_face_t = 2;
 // ---- ふた + LiDAR 台 ----
 lid_t = 4;
 lidar_tower_h = 23;     // LiDAR 取付柱の高さ。実機で全体の高さを 10 mm 上げたあと、2026-12-22 に上面の丸い切り欠きに
-                        // はめるため 2 mm 下げた。取付面 65.4 mm、光の高さ（取付面 +29.8 mm）はカバーの上面（92.4 mm）より約 2.8 mm 上。
+                        // はめるため 2 mm 下げた。取付面 65.4 mm、光の高さ（取付面 +29.8 mm。根拠はデータシート Figure 4-1 の
+                        // "Laser receiving and emitting height: 29.8 mm"）はカバーの上面（92.4 mm）より約 2.8 mm 上。
                         // ベースの上端 88.5 mm は上面の裏 90 mm より 1.5 mm 下で、ベースの四隅は切り欠きに届かない
 lidar_tower_d = 8.5;
 lidar_floor = a1m8 ? 4 : 5;  // 柱の上端に残す厚さ。LiDAR 底面の M2.5 ねじ穴へ、ふたの裏から柱の中を通したネジで留める
@@ -815,7 +816,8 @@ module c1_ghost() {
     z = box_h + lid_t + lidar_tower_h;
     s = c1_cable_front ? 1 : -1;
     color("black", 0.6) translate([lidar_cx, lidar_cy, z]) {
-        translate([-c1_base / 2, -c1_base / 2, 0]) cube([c1_base, c1_base, c1_base_h]);
+        // ベースの四隅は実測 CAD どおり半径 8 mm ほどに丸める（v2.11.17）。外形寸法はデータシート Figure 4-1 の値
+        linear_extrude(c1_base_h) offset(r = 8) square([c1_base - 16, c1_base - 16], center = true);
         cylinder(d = c1_head_d, h = c1_h);
         translate([-4, s > 0 ? c1_base / 2 : -c1_base / 2 - 10, 0]) cube([8, 10, 6]);
     }
