@@ -1,10 +1,11 @@
 # PROJECT_STATUS.md
 
 ## 最終更新
-- バージョン: 2.11.17（2026-12-22）
-- 更新日: 2026-12-22
-- 更新概要: STL そのものの寸法を機械の確かめにする `verify_stl_dims.py` を追加し、C1 ゴーストの四隅丸めと光の高さの根拠の明記をした（v2.11.17）。これまでの変更の中身は CHANGELOG.md
+- バージョン: 2.11.18（2026-12-23）
+- 更新日: 2026-12-23
+- 更新概要: Jetson のステータスレポータの `reboot_required` 判定を変え、QSPI ブートローダ（`nvidia-l4t-bootloader`）だけが理由の見かけ上の再起動必要を報告しないようにした（v2.11.18）。これまでの変更の中身は CHANGELOG.md
 - 未確認タスク（印刷・実装の後）: カバーあり・なしで LiDAR の返る点の割合と最遠距離を比較し、遮蔽がないことを実機で確認する（既存のよごれチェックの数値で判定。特定方向だけ距離が落ちる・点が欠ける場合は縁をかすめている）
+- 2026-12-23（v2.11.18）: Jetson のステータスレポータ（`jetson/status_reporter/jetson_status.py`）の `reboot_required` 判定を変えた。QSPI ブートローダ（36.4.3 のまま fwupd のカプセル更新が適用できない）だけが理由の `/var/run/reboot-required` は報告しない。`/var/run/reboot-required.pkgs` を見て理由が `nvidia-l4t-bootloader` だけの場合のみ除外し、他パッケージが理由のときは今までどおり報告する
 - 2026-12-22（v2.11.17）: `hardware/3d/verify_stl_dims.py` を追加（`cover.stl` / `cover_asm.stl` の丸い切り欠きの壁面の頂点が Ø55 mm 円周上、`lid_lipo.stl` の柱の上面が板の上面より 23 mm 上を確かめ、STL の再生成のたびに実行する）。C1 ゴーストの四隅を実測 CAD どおり半径 8 mm に丸め、`g_lidar.stl` とギャラリー画像 6 枚を再生成。光の高さ（取付面 +29.8 mm）の根拠（データシート Figure 4-1）を SCAD のコメントと README に書いた
 - 2026-12-22（v2.11.16）: LiDAR の上面の切り欠きを丸 Ø55 mm（ヘッドのまわりに約 2 mm の隙間）に、柱を 25 → 23 mm に変更。`cover.stl` / `lid_lipo.stl` / `cover_asm.stl` を再生成、ギャラリー画像 6 枚を描き直し
 - 2026-12-22（v2.11.15）: ギャラリー画像 assembly_lipo / top_lipo / side_lipo / cover_assembly / cover_right / cover_rear を再レンダリング

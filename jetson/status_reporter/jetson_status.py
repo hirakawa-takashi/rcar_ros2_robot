@@ -44,6 +44,17 @@ def read_number(path):
         return None
 
 
+def reboot_required():
+    """再起動が必要か。QSPI ブートローダ（nvidia-l4t-bootloader）だけが理由のフラグは更新が適用できないため、再起動必要と報告しない。"""
+    if not os.path.exists('/var/run/reboot-required'):
+        return False
+    pkgs = read('/var/run/reboot-required.pkgs') or ''
+    names = {line.split()[0] for line in pkgs.splitlines() if line.strip()}
+    if names and names <= {'nvidia-l4t-bootloader'}:
+        return False
+    return True
+
+
 def cpu_times():
     fields = [float(v) for v in read('/proc/stat').splitlines()[0].split()[1:]]
     idle = fields[3] + fields[4]
@@ -371,7 +382,7 @@ def collect(prev_cpu, slow):
         'disk_total_gb': round(disk.f_blocks * disk.f_frsize / 1e9, 1),
         'disk_used_gb': round((disk.f_blocks - disk.f_bfree) * disk.f_frsize / 1e9, 1),
         'services': services(),
-        'reboot_required': os.path.exists('/var/run/reboot-required'),
+        'reboot_required': reboot_required(),
         'last_upgrade': last_upgrade(),
         'ips': ip_addresses_cached(),
     }
