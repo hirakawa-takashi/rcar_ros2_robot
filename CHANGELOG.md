@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [2.11.18] - 2026-12-23
+
+- Jetson のステータスレポータ（`jetson/status_reporter/jetson_status.py`）の `reboot_required` の判定を変えた。この機体の QSPI ブートローダは 36.4.3 のままで fwupd のカプセル更新が適用できず、`nvidia-l4t-bootloader` だけが理由の `/var/run/reboot-required` が再起動のたびに立ち上がる（2 回の再起動でも 36.4.3 のまま確認済み）。`/var/run/reboot-required.pkgs` を見て、理由が `nvidia-l4t-bootloader` だけの場合は再起動必要と報告しないようにした。他パッケージが理由のときは今までどおり再起動必要と報告する
+
 ## [2.11.17] - 2026-12-22
 
 - `hardware/3d/verify_stl_dims.py` を追加した。STL そのものを測って、`cover.stl` / `cover_asm.stl` の LiDAR の切り欠きの壁面の頂点が半径 27.5 mm（Ø55 mm）の円周上にあること（古い 57 mm 角の形は縁の途中が 28.5 mm なので通らない）、`lid_lipo.stl` の LiDAR 取付柱の上面がふたの板の上面から 23 mm 上にあることを確かめる。期待値は SCAD と同じ変数を OpenSCAD に echo させて読むので、SCAD を変えれば追いつく。STL を再生成するたびに実行し、README の手順に書いた
