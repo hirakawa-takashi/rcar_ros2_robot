@@ -602,7 +602,7 @@
         </table>
       </div>
     </div>
-    <div class="note" id="jt_note">ミニコン（Jetson）の jetson-status.service が 1 秒ごとに送る（5 秒届かないと未接続）。表示だけで、AI-CAR の速度や安全の判定には使わない（安全は LiDAR・AI HAT+・段差センサーで AI-CAR の中だけで判定）。</div>
+    <div class="note" id="jt_note">ミニコン（Jetson）の jetson-status.service が 1 秒ごとに送る（5 秒届かないと未接続。「AI の部品」の欄は途切れても最後の値を表示し続ける）。表示だけで、AI-CAR の速度や安全の判定には使わない（安全は LiDAR・AI HAT+・段差センサーで AI-CAR の中だけで判定）。</div>
   </div>
 
   <div class="stack">
@@ -1676,9 +1676,11 @@ function renderBackend(r) {
 let aiStack = null;
 let aiJetson = {};
 let aiHosts = {jetson: null};
+let lastAiHost = null; // 未接続のあいだも AI の部品は最後に受け取った値を出すための記憶
 
 function renderAiRows(v) {
   const byId = id => document.getElementById(id);
+  if (!(v && v.services)) v = aiJetson || {}; // 途切れたら「-」に戻さず、最後の値を続ける
   const svc = v.services || {};
   const svcBadge = (key, offCls) => svc[key] == null ? '-'
     : svc[key] ? badge('ok', '稼働中') : badge(offCls, '停止');
@@ -1813,7 +1815,8 @@ function pollStackchan() {
 function renderJetsonHost() {
   const byId = id => document.getElementById(id);
   const j = aiHosts.jetson;
-  aiJetson = aiHosts.jetson && aiHosts.jetson.alive ? aiHosts.jetson : {};
+  if (j && j.alive) lastAiHost = j;
+  aiJetson = j && j.alive ? j : (lastAiHost || {});
   const alive = !!(j && j.alive);
   byId('jt_state').className = 'badge' + (alive ? ' ok' : j ? ' warn' : '');
   byId('jt_state').textContent = alive ? '接続中' : '未接続';
