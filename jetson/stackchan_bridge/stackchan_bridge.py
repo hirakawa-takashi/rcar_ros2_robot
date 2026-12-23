@@ -1222,8 +1222,11 @@ def is_chinese(s):
 
 
 def _llm_sentences(url, model, messages, timeout=60):
+    # num_gpu / num_batch: ミニコン（8 GB）のメモリに収めるための値。全層を GPU に載せると
+    # 空きメモリ不足で cudaMalloc が失敗し、返事が作れない（2026-12-23 の症状）。載せ直しの
+    # 条件もこの options で揃うようにする（Ollama は options が変わると runner を載せ直す）
     body = json.dumps({'model': model, 'stream': True, 'keep_alive': -1, 'messages': messages,
-                       'options': {'num_predict': 120}}).encode()
+                       'options': {'num_predict': 120, 'num_gpu': 16, 'num_batch': 64}}).encode()
     buf = ''
     with urllib.request.urlopen(urllib.request.Request(url, body), timeout=timeout) as r:
         for line in r:
