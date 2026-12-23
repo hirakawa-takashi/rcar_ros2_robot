@@ -2,7 +2,7 @@
 
 Raspberry Pi 5 + ROS2 Jazzy で動作するメカナム4輪自律走行ロボット AI-CAR のワークスペース。
 
-- バージョン: 2.11.19（2026-12-23。変更は `CHANGELOG.md`、上げ方は `AGENTS.md`）
+- バージョン: 2.11.20（2026-12-23。変更は `CHANGELOG.md`、上げ方は `AGENTS.md`）
 
 ## パッケージ
 
