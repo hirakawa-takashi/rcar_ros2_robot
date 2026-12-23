@@ -1692,11 +1692,16 @@ function renderAiRows(v) {
     : (svc.ollama ? `${esc(models.length ? models.join(', ') : 'なし')} / ` : '') + svcBadge('ollama', 'warn');
   const loaded = models.length && v.llm_size_mb > 0 && v.llm_vram_mb != null;
   const gpuPct = loaded ? Math.min(100, 100 * v.llm_vram_mb / v.llm_size_mb) : null;
-  const gpuText = gpuPct == null ? '' : `GPU ${fmt(gpuPct, 0)} %`;
+  // 行の題名が「GPU / CPU」なので、値は数値だけにする（前に「GPU 57 %」のバッジと
+  // 「CPU …」を並べると幅がはみ出して見切れていた）。GPU が 90 % 未満のあいだは GPU 側の
+  // 数値を警告色にする
+  const gpuNum = `${fmt(gpuPct, 0)} %`;
+  const cpuNum = `${fmt(100 - gpuPct, 0)} %`;
   const netMode = ((aiStack && aiStack.mode) || '') === 'net'; // ネットモードの会話はミニコンの AI（Ollama）を使わない
   const idleText = netMode ? '<span class="nw" title="ネットモードのあいだ、会話はネットの AI（XiaoZhi）がします。ミニコンの AI にはモデルが読み込まれません">ネット</span>' : '-';
   byId('jt_llm_split').innerHTML = gpuPct == null ? idleText
-    : `${gpuPct < 90 ? badge('warn', gpuText) : gpuText} / CPU ${fmt(100 - gpuPct, 0)} %`;
+    : gpuPct < 90 ? `<span class="nw" style="color:var(--warn)">${gpuNum}</span> / ${cpuNum}`
+      : `${gpuNum} / ${cpuNum}`;
   const gbDec = mb => fmt(mb * 2 ** 20 / 1e9, 1);
   byId('jt_llm_vram').innerHTML = loaded ? `${gbDec(v.llm_vram_mb)} / ${gbDec(v.llm_size_mb)} GB` : idleText;
   const stackTts = ((aiStack && aiStack.engines) || {}).tts || '';
